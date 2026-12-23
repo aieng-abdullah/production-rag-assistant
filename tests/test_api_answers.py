@@ -164,3 +164,39 @@ def test_chat_survives_persist_failure(client, headers, monkeypatch):
 
     assert response.status_code == 200
     assert response.json()["answer_id"] is None
+
+
+def test_export_markdown_contains_citations_quotes_and_page(client, headers):
+    answer_id = _seed_answer(user_id=1, query="what is void?")
+
+    response = client.get(f"/answers/{answer_id}/export.md", headers=headers)
+
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/markdown")
+    assert "[SOURCE 1]" in response.text
+    assert "An agreement..." in response.text
+    assert "contract_act" in response.text
+    assert "page: 3" in response.text
+    assert "Status: **supported**" in response.text
+    assert "legal-v2" in response.text
+
+
+def test_export_other_tenant_404(client, headers):
+    foreign_id = _seed_answer(user_id=2)
+
+    response = client.get(f"/answers/{foreign_id}/export.md", headers=headers)
+
+    assert response.status_code == 404
+
+
+def test_export_does_not_call_llm(client, headers, monkeypatch):
+    answer_id = _seed_answer(user_id=1)
+
+    def fail_if_called(*args, **kwargs):
+        raise AssertionError("export must not call an LLM")
+
+    monkeypatch.setattr(RAGService, "generate_answer", fail_if_called)
+
+    response = client.get(f"/answers/{answer_id}/export.md", headers=headers)
+
+    assert response.status_code == 200
