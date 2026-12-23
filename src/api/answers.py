@@ -16,7 +16,7 @@ router = APIRouter(prefix="/answers", tags=["answers"])
 
 def _markdown_escape(value: object) -> str:
     """Keep provenance metadata from accidentally breaking Markdown tables."""
-    return str(value if value is not None else "Unknown").replace("|", "\\|").replace("\\n", " ")
+    return str(value if value is not None else "Unknown").replace("|", "\\|").replace("\n", " ")
 
 
 def _render_export(answer: Answer, traces: list[AnswerTrace]) -> str:
@@ -61,7 +61,7 @@ def _render_export(answer: Answer, traces: list[AnswerTrace]) -> str:
                         break
 
     citation_ids = sorted(
-        {match.group(1) for match in re.finditer(r"\\[SOURCE\\s+(\\d+)\\]", answer.answer)},
+        {match.group(1) for match in re.finditer(r"\[SOURCE\s+(\d+)\]", answer.answer)},
         key=int,
     )
     lines = [
@@ -124,7 +124,7 @@ def _render_export(answer: Answer, traces: list[AnswerTrace]) -> str:
         "_This export uses the verification trace saved with the answer. It does not run a new model check._",
         "",
     ])
-    return "\\n".join(lines)
+    return "\n".join(lines)
 
 
 @router.get("/{answer_id}/trace")
