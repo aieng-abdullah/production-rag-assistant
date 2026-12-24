@@ -15,7 +15,7 @@ router = APIRouter(prefix="/answers", tags=["answers"])
 
 
 def _markdown_escape(value: object) -> str:
-    """Keep provenance metadata from accidentally breaking Markdown tables."""
+    """Flatten provenance metadata to one line; escape pipes for safety."""
     return str(value if value is not None else "Unknown").replace("|", "\\|").replace("\n", " ")
 
 
@@ -37,9 +37,6 @@ def _render_export(answer: Answer, traces: list[AnswerTrace]) -> str:
             }
             if doc not in item["docs"]:
                 item["docs"].append(doc)
-            chunk_text = chunk.get("text") or chunk.get("chunk_text")
-            if chunk_text and chunk_text not in item["quotes"]:
-                item["quotes"].append(chunk_text)
 
         for claim in payload.get("claims", []):
             for citation in claim.get("citations", []):
@@ -50,15 +47,6 @@ def _render_export(answer: Answer, traces: list[AnswerTrace]) -> str:
                 quote = citation.get("quote")
                 if quote and quote not in item["quotes"]:
                     item["quotes"].append(quote)
-                for key in ("doc_id", "page_num"):
-                    if citation.get(key) is not None:
-                        doc = {
-                            "doc_id": citation.get("doc_id"),
-                            "page_num": citation.get("page_num"),
-                        }
-                        if doc not in item["docs"]:
-                            item["docs"].append(doc)
-                        break
 
     citation_ids = sorted(
         {match.group(1) for match in re.finditer(r"\[SOURCE\s+(\d+)\]", answer.answer)},
@@ -102,16 +90,17 @@ def _render_export(answer: Answer, traces: list[AnswerTrace]) -> str:
 
     verification = latest.get("verification") or {}
     raw_status = str(verification.get("status", "")).lower()
-    if latest.get("abstained"):
+    if latest.get("abstained") or raw_status in {"abstained", "abstain"}:
         display_status = "abstained"
     elif raw_status in {"partial", "partially_supported", "mixed"}:
         display_status = "partial"
     elif raw_status in {"verified", "supported", "pass", "passed"}:
         display_status = "supported"
-    elif raw_status in {"abstained", "abstain"}:
-        display_status = "abstained"
+    elif raw_status in {"unverified", "unsupported", "failed"}:
+        display_status = "unverified"
     else:
-        display_status = "partial" if raw_status else "abstained"
+        # Unknown or missing verification must not masquerade as a verdict.
+        display_status = raw_status or "unknown"
 
     lines.extend([
         "---",

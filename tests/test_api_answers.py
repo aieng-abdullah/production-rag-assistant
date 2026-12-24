@@ -70,12 +70,13 @@ def headers():
     return {"Authorization": f"Bearer {create_token(1)}"}
 
 
-def _seed_answer(user_id: int, query: str = "what is void?") -> int:
+def _seed_answer(user_id: int, query: str = "what is void?", payload=FAKE_TRACE) -> int:
     with session_scope() as session:
         answer = Answer(user_id=user_id, query=query, answer="text [SOURCE 1]")
         session.add(answer)
         session.flush()
-        session.add(AnswerTrace(answer_id=answer.id, payload=dict(FAKE_TRACE)))
+        if payload is not None:
+            session.add(AnswerTrace(answer_id=answer.id, payload=dict(payload)))
         return answer.id
 
 
@@ -200,3 +201,37 @@ def test_export_does_not_call_llm(client, headers, monkeypatch):
     response = client.get(f"/answers/{answer_id}/export.md", headers=headers)
 
     assert response.status_code == 200
+
+
+def test_export_unverified_status_not_partial(client, headers):
+    """A failed claim check must export as unverified, never partial."""
+    payload = dict(FAKE_TRACE)
+    payload["verification"] = {"status": "unverified", "per_claim": []}
+    answer_id = _seed_answer(user_id=1, payload=payload)
+
+    response = client.get(f"/answers/{answer_id}/export.md", headers=headers)
+
+    assert response.status_code == 200
+    assert "Status: **unverified**" in response.text
+
+
+def test_export_abstained_status(client, headers):
+    payload = dict(FAKE_TRACE)
+    payload["abstained"] = True
+    payload["verification"] = {"status": "abstained", "per_claim": []}
+    answer_id = _seed_answer(user_id=1, payload=payload)
+
+    response = client.get(f"/answers/{answer_id}/export.md", headers=headers)
+
+    assert response.status_code == 200
+    assert "Status: **abstained**" in response.text
+
+
+def test_export_no_trace_status_unknown(client, headers):
+    """An answer without a trace has no verdict — must not claim abstained."""
+    answer_id = _seed_answer(user_id=1, payload=None)
+
+    response = client.get(f"/answers/{answer_id}/export.md", headers=headers)
+
+    assert response.status_code == 200
+    assert "Status: **unknown**" in response.text
