@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ApiError, api, apiUpload } from "../api/client";
+import { renderAnswer } from "../components/renderAnswer";
 import TraceModal from "../components/TraceModal";
 import { useToast } from "../components/Toast";
 import WorkspaceSwitch, { WS_ACCENT, type Workspace } from "../components/WorkspaceSwitch";
@@ -66,32 +67,6 @@ const STARTERS = [
   "Summarize the termination clause",
   "Which deadlines are mentioned in this document?",
 ];
-
-function renderAnswer(text: string) {
-  const parts = text.split(/(\[SOURCE \d+\])/g);
-  return parts.map((part, index) => {
-    const match = part.match(/^\[SOURCE (\d+)\]$/);
-    if (!match) return <span key={index}>{part}</span>;
-    return (
-      <span
-        key={index}
-        className="cite-chip"
-        onClick={() => {
-          const target = document.getElementById(`source-${match[1]}`);
-          if (!target) return;
-          target.closest("details")?.setAttribute("open", "");
-          target.scrollIntoView({ behavior: "smooth", block: "center" });
-          target.classList.add("src-flash");
-          window.setTimeout(() => target.classList.remove("src-flash"), 1500);
-        }}
-        role="button"
-        tabIndex={0}
-      >
-        {part}
-      </span>
-    );
-  });
-}
 
 function StatusBadge({ verification }: { verification?: Verification }) {
   if (!verification) return null;
