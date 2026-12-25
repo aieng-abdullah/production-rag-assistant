@@ -91,10 +91,8 @@ def content_words(text: str) -> set[str]:
 def load_items(paths: Sequence[Path] = DATASET_PATHS) -> List[Dict[str, Any]]:
     """Merge both datasets, tagging each item with its gold signal.
 
-    Abstain items carry no gold chunk and are scored separately: for
-    them a *low* hit rate is the correct outcome, and excluding them
-    entirely would hide the fact that the corpus dataset contains 5
-    out-of-scope questions the system is expected to decline.
+    Abstain items have no gold chunk. Keep their retrieval counts for
+    inspection and exclude them from the scores.
     """
     items: List[Dict[str, Any]] = []
     for path in paths:
@@ -127,14 +125,11 @@ def score_item(item: Dict[str, Any], chunks: List[Dict]) -> Dict[str, Any]:
     }
 
     if result["signal"] == "abstain":
-        # Nothing should be confidently retrieved for an out-of-corpus
-        # question. Score the retrieval as *empty* rather than skipping
-        # it, so these stay visible instead of silently inflating the
-        # aggregate.
+        # Forced top-k can return unrelated chunks for out-of-corpus queries.
+        # verify_eval.py measures abstention_accuracy on the generated answers.
         for k in KS:
             result[f"doc_hit@{k}"] = None
             result[f"ground_truth_coverage@{k}"] = None
-        result["abstain_retrieval_empty"] = not chunks
         return result
 
     expected_doc = item.get("expected_doc_id")
@@ -168,13 +163,7 @@ def aggregate(rows: List[Dict[str, Any]]) -> Dict[str, float]:
             if key.startswith(("doc_hit@", "ground_truth_coverage@")) and value is not None:
                 totals[key] += float(value)
                 counts[key] += 1
-    scores = {key: round(totals[key] / counts[key], 4) for key in counts}
-    empty = [r for r in rows if r.get("signal") == "abstain"]
-    if empty:
-        scores["abstain_retrieval_empty"] = round(
-            sum(1 for r in empty if r.get("abstain_retrieval_empty")) / len(empty), 4
-        )
-    return scores
+    return {key: round(totals[key] / counts[key], 4) for key in counts}
 
 
 def per_workspace(rows: List[Dict[str, Any]]) -> Dict[str, Dict[str, float]]:
