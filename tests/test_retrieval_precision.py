@@ -70,20 +70,25 @@ class TestAbstainItems:
     def test_expect_field_marks_abstain(self):
         row = score_item({"id": "a", "expect": "abstain", "signal": "abstain"}, [])
         assert row["signal"] == "abstain"
-        assert row["abstain_retrieval_empty"] is True
+        assert row["retrieved"] == 0
+        assert "abstain_retrieval_empty" not in row
 
     def test_abstain_never_contributes_to_cite_averages(self):
         abstain = score_item({"id": "a", "signal": "abstain"}, [])
         cite = score_item(_cite(), [{"doc_id": "act1872", "text": "burden of proof"}])
         scores = aggregate([cite, abstain])
         assert scores["doc_hit@5"] == 1.0
+        assert scores == aggregate([cite])
 
-    def test_abstain_reports_whether_retrieval_was_empty(self):
-        rows = [
-            score_item({"id": "a", "signal": "abstain"}, []),
-            score_item({"id": "b", "signal": "abstain"}, [{"doc_id": "x", "text": "y"}]),
-        ]
-        assert aggregate(rows)["abstain_retrieval_empty"] == 0.5
+    def test_forced_top_k_keeps_abstain_row_without_scoring_it(self):
+        item = {"id": "b", "signal": "abstain", "workspace": "academic"}
+        row = score_item(item, [{"doc_id": "x", "text": "unrelated"}] * 5)
+        assert row["retrieved"] == 5
+        assert row["doc_hit@5"] is None
+        assert row["ground_truth_coverage@5"] is None
+        assert "abstain_retrieval_empty" not in row
+        assert aggregate([row]) == {}
+        assert per_workspace([row]) == {"academic": {}}
 
 
 class TestDatasetLoading:
