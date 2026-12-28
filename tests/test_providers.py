@@ -15,6 +15,7 @@ class TestBuildProviderChain:
     """Test that the provider chain is built correctly from Config."""
 
     @patch("src.config.Config.GROQ_API_KEY", "gsk_test")
+    @patch("src.config.Config.GEMINI_API_KEY", "")
     @patch("src.config.Config.GROQ_MODEL", "llama-3.3-70b-versatile")
     @patch("src.config.Config.ANTHROPIC_API_KEY", "")
     @patch("src.config.Config.OPENAI_API_KEY", "")
@@ -25,6 +26,7 @@ class TestBuildProviderChain:
         assert chain[0].api_key == "gsk_test"
 
     @patch("src.config.Config.GROQ_API_KEY", "gsk_test")
+    @patch("src.config.Config.GEMINI_API_KEY", "")
     @patch("src.config.Config.GROQ_MODEL", "llama-3.3-70b-versatile")
     @patch("src.config.Config.ANTHROPIC_API_KEY", "sk-ant_test")
     @patch("src.config.Config.ANTHROPIC_MODEL", "claude-sonnet-4-20250514")
@@ -36,6 +38,7 @@ class TestBuildProviderChain:
         assert [p.name for p in chain] == ["groq", "anthropic", "openai"]
 
     @patch("src.config.Config.GROQ_API_KEY", "")
+    @patch("src.config.Config.GEMINI_API_KEY", "")
     @patch("src.config.Config.ANTHROPIC_API_KEY", "sk-ant_test")
     @patch("src.config.Config.ANTHROPIC_MODEL", "claude-sonnet-4-20250514")
     @patch("src.config.Config.OPENAI_API_KEY", "sk-test")
@@ -46,6 +49,7 @@ class TestBuildProviderChain:
         assert [p.name for p in chain] == ["anthropic", "openai"]
 
     @patch("src.config.Config.GROQ_API_KEY", "")
+    @patch("src.config.Config.GEMINI_API_KEY", "")
     @patch("src.config.Config.ANTHROPIC_API_KEY", "")
     @patch("src.config.Config.OPENAI_API_KEY", "")
     def test_no_keys_raises(self):
@@ -53,6 +57,7 @@ class TestBuildProviderChain:
             build_provider_chain()
 
     @patch("src.config.Config.GROQ_API_KEY", "gsk")
+    @patch("src.config.Config.GEMINI_API_KEY", "")
     @patch("src.config.Config.GROQ_MODEL", "model-groq")
     @patch("src.config.Config.ANTHROPIC_API_KEY", "ant")
     @patch("src.config.Config.ANTHROPIC_MODEL", "model-ant")
@@ -64,11 +69,34 @@ class TestBuildProviderChain:
         assert chain[1].name == "anthropic"
         assert chain[2].name == "openai"
 
+    @patch("src.config.Config.GEMINI_API_KEY", "ai_test")
+    @patch("src.config.Config.GEMINI_MODEL", "gemini-2.5-flash")
+    @patch("src.config.Config.GROQ_API_KEY", "gsk_test")
+    @patch("src.config.Config.GROQ_MODEL", "model-groq")
+    @patch("src.config.Config.ANTHROPIC_API_KEY", "")
+    @patch("src.config.Config.OPENAI_API_KEY", "")
+    def test_gemini_first_when_keyed(self):
+        chain = build_provider_chain()
+        assert [p.name for p in chain] == ["gemini", "groq"]
+        assert chain[0].model == "gemini-2.5-flash"
+
+    @patch("src.config.Config.GEMINI_API_KEY", "ai_test")
+    @patch("src.config.Config.GEMINI_MODEL", "gemini-2.5-flash")
+    @patch("src.config.Config.GROQ_API_KEY", "")
+    @patch("src.config.Config.ANTHROPIC_API_KEY", "")
+    @patch("src.config.Config.OPENAI_API_KEY", "")
+    def test_gemini_only(self):
+        chain = build_provider_chain()
+        assert len(chain) == 1
+        assert chain[0].name == "gemini"
+        assert chain[0].api_key == "ai_test"
+
 
 class TestProviderOverrides:
     """Request-scoped overrides replace global Config mutation (PR-0)."""
 
     @patch("src.config.Config.GROQ_API_KEY", "gsk_test")
+    @patch("src.config.Config.GEMINI_API_KEY", "")
     @patch("src.config.Config.GROQ_MODEL", "llama-3.1-8b-instant")
     @patch("src.config.Config.ANTHROPIC_API_KEY", "")
     @patch("src.config.Config.ANTHROPIC_MODEL", "claude-sonnet-4-20250514")
@@ -88,6 +116,7 @@ class TestProviderOverrides:
         assert Config.ANTHROPIC_API_KEY == ""
 
     @patch("src.config.Config.GROQ_API_KEY", "gsk_test")
+    @patch("src.config.Config.GEMINI_API_KEY", "")
     @patch("src.config.Config.ANTHROPIC_API_KEY", "sk-ant_env")
     @patch("src.config.Config.ANTHROPIC_MODEL", "claude-env-model")
     @patch("src.config.Config.OPENAI_API_KEY", "")
@@ -100,6 +129,7 @@ class TestProviderOverrides:
         assert anthropic.model == "claude-ui-model"
 
     @patch("src.config.Config.GROQ_API_KEY", "gsk_test")
+    @patch("src.config.Config.GEMINI_API_KEY", "")
     @patch("src.config.Config.GROQ_MODEL", "qwen/qwen3.8-27b")
     @patch("src.config.Config.ANTHROPIC_API_KEY", "")
     @patch("src.config.Config.OPENAI_API_KEY", "")
@@ -111,6 +141,7 @@ class TestProviderOverrides:
         assert chain[0].model == "openai/gpt-oss-20b"
 
     @patch("src.config.Config.GROQ_API_KEY", "gsk_test")
+    @patch("src.config.Config.GEMINI_API_KEY", "")
     @patch("src.config.Config.ANTHROPIC_API_KEY", "")
     @patch("src.config.Config.ANTHROPIC_MODEL", "claude-sonnet-4-20250514")
     @patch("src.config.Config.OPENAI_API_KEY", "")
@@ -129,6 +160,18 @@ class TestCreateLangchainClient:
         provider = Provider("groq", "gsk_test", "llama-3.3-70b-versatile")
         create_langchain_client(provider)
         mock_chat_groq.assert_called_once_with(api_key="gsk_test", model="llama-3.3-70b-versatile")
+
+    @pytest.mark.skipif(
+        __import__("importlib").util.find_spec("langchain_google_genai") is None,
+        reason="langchain-google-genai not installed",
+    )
+    @patch("langchain_google_genai.ChatGoogleGenerativeAI")
+    def test_gemini_client(self, mock_chat_gemini):
+        provider = Provider("gemini", "ai_test", "gemini-2.5-flash")
+        create_langchain_client(provider)
+        mock_chat_gemini.assert_called_once_with(
+            google_api_key="ai_test", model="gemini-2.5-flash"
+        )
 
     @pytest.mark.skipif(
         __import__("importlib").util.find_spec("langchain_anthropic") is None,

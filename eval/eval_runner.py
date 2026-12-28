@@ -29,12 +29,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from argparse import ArgumentParser
 
 import pandas as pd
-from langchain_groq import ChatGroq
 from loguru import logger
 
 from src.config import Config
 from src.db.qdrant_client import load_all_chunks
 from src.generation.chain import generate
+from src.generation.latency import LatencyCallbackHandler, enable as enable_latency, snapshot as latency_snapshot
+from src.generation.providers import Provider, create_langchain_client
 from src.generation.schema import AnswerVerificationError
 from src.ingestion.embedder import _get_model as get_embedding_model
 from src.retrieval.bm25_index import build_bm25_index
@@ -105,12 +106,22 @@ def _import_ragas():
     }
 
 
+def _judge_provider() -> Provider:
+    """Ragas judge provider: Gemini when keyed (higher free-tier limits),
+    else Groq. context_precision issues one LLM call per candidate context,
+    which exceeds Groq's 200K tokens/day on free tier."""
+    if Config.GEMINI_API_KEY:
+        return Provider("gemini", Config.GEMINI_API_KEY, Config.GEMINI_MODEL)
+    return Provider("groq", Config.GROQ_API_KEY, Config.GROQ_MODEL)
+
+
 def _get_llm():
     global _llm
     if _llm is None:
-        _llm = _import_ragas()["LangchainLLMWrapper"](
-            ChatGroq(api_key=Config.GROQ_API_KEY, model=Config.GROQ_MODEL)
+        client = create_langchain_client(_judge_provider()).with_config(
+            callbacks=[LatencyCallbackHandler()]
         )
+        _llm = _import_ragas()["LangchainLLMWrapper"](client)
     return _llm
 
 
@@ -462,6 +473,7 @@ def save_results(
     workspace: str,
     output_path: str,
     generation_failure_count: int,
+    latency: Dict[str, Any] | None = None,
 ) -> None:
     report = {
         "workspace": workspace,
@@ -470,6 +482,8 @@ def save_results(
         "generation_failure_count": generation_failure_count,
         "per_sample": per_sample,
     }
+    if latency is not None:
+        report["latency"] = latency
     with open(output_path, "w", encoding="utf-8") as f:
         json.dump(report, f, indent=2)
     logger.info(f"Results saved to {output_path}")
@@ -489,12 +503,14 @@ def parse_args(argv: Sequence[str] | None = None):
 def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(argv)
     Config.validate()
+    enable_latency()
     logger.info(f"Starting RAG evaluation (default workspace={args.workspace})")
     eval_dataset = load_eval_dataset(EVAL_DATASET_PATH)
     samples = build_eval_samples(eval_dataset, workspace=args.workspace)
     failures = [s for s in samples if s.get("generation_error")]
     scores = evaluate_dataset(samples)
     threshold_results = check_thresholds(scores)
+    latency = latency_snapshot()
     save_results(
         scores,
         threshold_results,
@@ -502,6 +518,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         args.workspace,
         RESULTS_PATH,
         generation_failure_count=len(failures),
+        latency=latency,
     )
 
     print("\n==============================")
@@ -512,6 +529,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             f"{metric}: {result['score']:.4f} "
             f"(threshold={result['threshold']}) => {result['status']}"
         )
+    if latency["n"]:
+        p50 = latency["p50_ms"]
+        p95 = latency["p95_ms"]
+        print(f"LLM latency p50={p50:.0f}ms p95={p95:.0f}ms (n={latency['n']})")
     if failures:
         print(f"Generation failures excluded from scores: {len(failures)}")
     failed = gates_failed(threshold_results)

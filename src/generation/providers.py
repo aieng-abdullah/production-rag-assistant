@@ -7,7 +7,7 @@ from loguru import logger
 
 @dataclass
 class Provider:
-    name: str   # "groq" | "anthropic" | "openai"
+    name: str   # "gemini" | "groq" | "anthropic" | "openai"
     api_key: str
     model: str
 
@@ -30,13 +30,17 @@ class ProviderOverrides:
 def build_provider_chain(overrides: ProviderOverrides | None = None) -> list[Provider]:
     """Return providers that have API keys configured, in failover order.
 
-    Order: Groq (free) → Anthropic → OpenAI.
-    Only includes providers whose API key is non-empty.
-    Non-empty `overrides` fields take precedence over Config values.
+    Order: Gemini (Google AI Studio — highest free-tier limits) → Groq
+    (free) → Anthropic → OpenAI. Only includes providers whose API key
+    is non-empty. Non-empty `overrides` fields take precedence over
+    Config values.
     """
     from src.config import Config
 
     chain: list[Provider] = []
+
+    if Config.GEMINI_API_KEY:
+        chain.append(Provider("gemini", Config.GEMINI_API_KEY, Config.GEMINI_MODEL))
 
     if Config.GROQ_API_KEY:
         groq_model = (overrides.groq_model if overrides else "") or Config.GROQ_MODEL
@@ -55,7 +59,7 @@ def build_provider_chain(overrides: ProviderOverrides | None = None) -> list[Pro
     if not chain:
         raise RuntimeError(
             "No LLM providers configured. Set at least one of "
-            "GROQ_API_KEY, ANTHROPIC_API_KEY, or OPENAI_API_KEY."
+            "GEMINI_API_KEY, GROQ_API_KEY, ANTHROPIC_API_KEY, or OPENAI_API_KEY."
         )
 
     logger.debug(f"Provider chain: {[p.name for p in chain]}")
@@ -68,6 +72,16 @@ def create_langchain_client(provider: Provider):
     Imports are local so users only need to install the package for
     providers they actually use.
     """
+    if provider.name == "gemini":
+        try:
+            from langchain_google_genai import ChatGoogleGenerativeAI
+        except ImportError:
+            raise ImportError(
+                "langchain-google-genai is not installed. "
+                "Install it with: pip install langchain-google-genai"
+            )
+        return ChatGoogleGenerativeAI(google_api_key=provider.api_key, model=provider.model)
+
     if provider.name == "groq":
         from langchain_groq import ChatGroq
         return ChatGroq(api_key=provider.api_key, model=provider.model)

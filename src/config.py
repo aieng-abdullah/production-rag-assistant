@@ -66,6 +66,14 @@ class Config:
     EMBED_TIMEOUT_S = float(os.getenv("EMBED_TIMEOUT_S", "30"))
     RERANK_TIMEOUT_S = float(os.getenv("RERANK_TIMEOUT_S", "10"))
 
+    # --- Google AI Studio (Gemini, optional primary for evals) ---
+    # Higher free-tier limits than Groq's 200K tokens/day, which Ragas
+    # context_precision (one LLM call per candidate context) blows through.
+    GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
+    # `or` (not getenv default): an empty GEMINI_MODEL= line in .env must
+    # still resolve to the default model, not "".
+    GEMINI_MODEL = os.getenv("GEMINI_MODEL") or "gemini-2.5-flash"
+
     # --- Groq LLM (primary, free) ---
     GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
     GROQ_MODEL = os.getenv("GROQ_MODEL", "qwen/qwen3.8-27b")
@@ -170,11 +178,17 @@ class Config:
         Crashes immediately with a clear message if critical vars are missing.
         Much better than crashing mid-request with a cryptic API error.
         """
-        has_any_key = bool(cls.GROQ_API_KEY or cls.ANTHROPIC_API_KEY or cls.OPENAI_API_KEY)
+        has_any_key = bool(
+            cls.GEMINI_API_KEY
+            or cls.GROQ_API_KEY
+            or cls.ANTHROPIC_API_KEY
+            or cls.OPENAI_API_KEY
+        )
         if not has_any_key:
             raise EnvironmentError(
                 "No LLM provider API key found.\n"
-                "Set at least one of GROQ_API_KEY, ANTHROPIC_API_KEY, or OPENAI_API_KEY in .env,\n"
+                "Set at least one of GEMINI_API_KEY, GROQ_API_KEY, ANTHROPIC_API_KEY, "
+                "or OPENAI_API_KEY in .env,\n"
                 "or add one via the sidebar in the app."
             )
         if not cls.VOYAGE_API_KEY:

@@ -39,24 +39,79 @@ class TestConfigEnvVars:
         valid_prefixes = ("qwen", "llama", "openai/", "deepseek", "gemma", "mixtral")
         assert any(Config.GROQ_MODEL.startswith(p) for p in valid_prefixes)
 
+    def test_gemini_model_has_default(self):
+        assert isinstance(Config.GEMINI_MODEL, str)
+        assert len(Config.GEMINI_MODEL) > 0
+
+    def test_gemini_api_key_is_string(self):
+        # Optional — missing key skips the gemini branch in the provider chain.
+        assert isinstance(Config.GEMINI_API_KEY, str)
+
 
 class TestConfigValidation:
     def test_validate_passes_with_key(self):
-        original = Config.GROQ_API_KEY
+        originals = (
+            Config.GEMINI_API_KEY,
+            Config.GROQ_API_KEY,
+            Config.ANTHROPIC_API_KEY,
+            Config.OPENAI_API_KEY,
+        )
         try:
+            Config.GEMINI_API_KEY = ""
             Config.GROQ_API_KEY = "test-key-123"
+            Config.ANTHROPIC_API_KEY = ""
+            Config.OPENAI_API_KEY = ""
             Config.validate()
         finally:
-            Config.GROQ_API_KEY = original
+            (
+                Config.GEMINI_API_KEY,
+                Config.GROQ_API_KEY,
+                Config.ANTHROPIC_API_KEY,
+                Config.OPENAI_API_KEY,
+            ) = originals
+
+    def test_validate_passes_with_gemini_key_only(self):
+        originals = (
+            Config.GEMINI_API_KEY,
+            Config.GROQ_API_KEY,
+            Config.ANTHROPIC_API_KEY,
+            Config.OPENAI_API_KEY,
+        )
+        try:
+            Config.GEMINI_API_KEY = "test-gemini-key"
+            Config.GROQ_API_KEY = ""
+            Config.ANTHROPIC_API_KEY = ""
+            Config.OPENAI_API_KEY = ""
+            Config.validate()
+        finally:
+            (
+                Config.GEMINI_API_KEY,
+                Config.GROQ_API_KEY,
+                Config.ANTHROPIC_API_KEY,
+                Config.OPENAI_API_KEY,
+            ) = originals
 
     def test_validate_raises_without_key(self):
-        original = Config.GROQ_API_KEY
+        originals = (
+            Config.GEMINI_API_KEY,
+            Config.GROQ_API_KEY,
+            Config.ANTHROPIC_API_KEY,
+            Config.OPENAI_API_KEY,
+        )
         try:
+            Config.GEMINI_API_KEY = ""
             Config.GROQ_API_KEY = ""
+            Config.ANTHROPIC_API_KEY = ""
+            Config.OPENAI_API_KEY = ""
             with pytest.raises(EnvironmentError, match="No LLM provider API key found"):
                 Config.validate()
         finally:
-            Config.GROQ_API_KEY = original
+            (
+                Config.GEMINI_API_KEY,
+                Config.GROQ_API_KEY,
+                Config.ANTHROPIC_API_KEY,
+                Config.OPENAI_API_KEY,
+            ) = originals
 
 
 class TestConfigConstraints:

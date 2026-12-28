@@ -23,6 +23,7 @@ from loguru import logger
 from src.config import Config
 from src.db.qdrant_client import load_all_chunks
 from src.generation.chain import generate
+from src.generation.latency import enable as enable_latency, snapshot as latency_snapshot
 from src.retrieval.bm25_index import build_bm25_index
 
 DATASET_PATH = "data/verify_eval.json"
@@ -167,8 +168,10 @@ def run(dataset: list[dict]) -> dict:
 
 def main() -> int:
     Config.validate()
+    enable_latency()
     dataset = load_dataset()
     report = run(dataset)
+    report["latency"] = latency_snapshot()
 
     with open(RESULTS_PATH, "w", encoding="utf-8") as handle:
         json.dump(report, handle, indent=2)
@@ -180,6 +183,12 @@ def main() -> int:
         print(
             f"{name}: {gate['score']:.4f} (threshold={gate['threshold']}) "
             f"=> {gate['status']}"
+        )
+    latency = report["latency"]
+    if latency["n"]:
+        print(
+            f"LLM latency p50={latency['p50_ms']:.0f}ms "
+            f"p95={latency['p95_ms']:.0f}ms (n={latency['n']})"
         )
     failed = [name for name, gate in report["gates"].items() if gate["status"] == "FAIL"]
     if failed:
