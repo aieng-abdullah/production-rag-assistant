@@ -67,3 +67,20 @@ def test_extract_pages_default_doc_id(mock_fitz):
         pages = extract_pages("/fake/myfile.pdf")
 
     assert pages[0]["doc_id"] == "myfile"
+
+
+@patch("src.ingestion.parser.fitz")
+def test_extract_pages_closes_doc_on_error(mock_fitz):
+    mock_page = MagicMock()
+    mock_page.get_text.side_effect = RuntimeError("corrupt page")
+
+    mock_doc = MagicMock()
+    mock_doc.__len__ = MagicMock(return_value=1)
+    mock_doc.__iter__ = MagicMock(return_value=iter([mock_page]))
+    mock_fitz.open.return_value = mock_doc
+
+    with patch.object(Path, "exists", return_value=True):
+        with pytest.raises(RuntimeError, match="corrupt page"):
+            extract_pages("/fake/test.pdf")
+
+    mock_doc.close.assert_called_once()
