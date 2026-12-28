@@ -5,8 +5,7 @@
     "doc_hit@5": 1.0,
     "ground_truth_coverage@1": 0.6434,
     "ground_truth_coverage@3": 0.7879,
-    "ground_truth_coverage@5": 0.8163,
-    "abstain_retrieval_empty": 0.0
+    "ground_truth_coverage@5": 0.8163
   },
   "gates": {
     "doc_hit@1": {
@@ -37,8 +36,7 @@
       "doc_hit@5": 1.0,
       "ground_truth_coverage@1": 0.5672,
       "ground_truth_coverage@3": 0.7355,
-      "ground_truth_coverage@5": 0.7798,
-      "abstain_retrieval_empty": 0.0
+      "ground_truth_coverage@5": 0.7798
     },
     "legal": {
       "doc_hit@1": 1.0,
@@ -46,8 +44,7 @@
       "doc_hit@5": 1.0,
       "ground_truth_coverage@1": 0.7371,
       "ground_truth_coverage@3": 0.8524,
-      "ground_truth_coverage@5": 0.8613,
-      "abstain_retrieval_empty": 0.0
+      "ground_truth_coverage@5": 0.8613
     }
   },
   "items": [
@@ -127,8 +124,7 @@
       "doc_hit@3": null,
       "ground_truth_coverage@3": null,
       "doc_hit@5": null,
-      "ground_truth_coverage@5": null,
-      "abstain_retrieval_empty": false
+      "ground_truth_coverage@5": null
     },
     {
       "id": "academic-attention-sublayer",
@@ -154,8 +150,7 @@
       "doc_hit@3": null,
       "ground_truth_coverage@3": null,
       "doc_hit@5": null,
-      "ground_truth_coverage@5": null,
-      "abstain_retrieval_empty": false
+      "ground_truth_coverage@5": null
     },
     {
       "id": "What is the Transformer model?",
@@ -318,8 +313,7 @@
       "doc_hit@3": null,
       "ground_truth_coverage@3": null,
       "doc_hit@5": null,
-      "ground_truth_coverage@5": null,
-      "abstain_retrieval_empty": false
+      "ground_truth_coverage@5": null
     },
     {
       "id": "Who painted the Mona Lisa?",
@@ -332,8 +326,7 @@
       "doc_hit@3": null,
       "ground_truth_coverage@3": null,
       "doc_hit@5": null,
-      "ground_truth_coverage@5": null,
-      "abstain_retrieval_empty": false
+      "ground_truth_coverage@5": null
     },
     {
       "id": "What is the chemical symbol for gold?",
@@ -346,8 +339,7 @@
       "doc_hit@3": null,
       "ground_truth_coverage@3": null,
       "doc_hit@5": null,
-      "ground_truth_coverage@5": null,
-      "abstain_retrieval_empty": false
+      "ground_truth_coverage@5": null
     },
     {
       "id": "What does section 32 of the Indian Evidence Act,",
@@ -440,8 +432,7 @@
       "doc_hit@3": null,
       "ground_truth_coverage@3": null,
       "doc_hit@5": null,
-      "ground_truth_coverage@5": null,
-      "abstain_retrieval_empty": false
+      "ground_truth_coverage@5": null
     },
     {
       "id": "What is the capital of Japan?",
@@ -454,8 +445,7 @@
       "doc_hit@3": null,
       "ground_truth_coverage@3": null,
       "doc_hit@5": null,
-      "ground_truth_coverage@5": null,
-      "abstain_retrieval_empty": false
+      "ground_truth_coverage@5": null
     },
     {
       "id": "Who wrote the play Romeo and Juliet?",
@@ -468,8 +458,7 @@
       "doc_hit@3": null,
       "ground_truth_coverage@3": null,
       "doc_hit@5": null,
-      "ground_truth_coverage@5": null,
-      "abstain_retrieval_empty": false
+      "ground_truth_coverage@5": null
     }
   ]
 }
