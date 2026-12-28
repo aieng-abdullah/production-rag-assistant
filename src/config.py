@@ -72,7 +72,7 @@ class Config:
     GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
     # `or` (not getenv default): an empty GEMINI_MODEL= line in .env must
     # still resolve to the default model, not "".
-    GEMINI_MODEL = os.getenv("GEMINI_MODEL") or "gemini-2.5-flash"
+    GEMINI_MODEL = os.getenv("GEMINI_MODEL") or "gemini-3.5-flash-lite"
 
     # --- Groq LLM (primary, free) ---
     GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
