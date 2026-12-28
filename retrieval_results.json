@@ -3,9 +3,9 @@
     "doc_hit@1": 1.0,
     "doc_hit@3": 1.0,
     "doc_hit@5": 1.0,
-    "ground_truth_coverage@1": 0.6434,
-    "ground_truth_coverage@3": 0.7879,
-    "ground_truth_coverage@5": 0.8163,
+    "ground_truth_coverage@1": 0.5694,
+    "ground_truth_coverage@3": 0.6888,
+    "ground_truth_coverage@5": 0.7307,
     "abstain_retrieval_empty": 0.0
   },
   "gates": {
@@ -25,7 +25,7 @@
       "status": "PASS"
     },
     "ground_truth_coverage@5": {
-      "score": 0.8163,
+      "score": 0.7307,
       "threshold": 0.55,
       "status": "PASS"
     }
@@ -35,18 +35,18 @@
       "doc_hit@1": 1.0,
       "doc_hit@3": 1.0,
       "doc_hit@5": 1.0,
-      "ground_truth_coverage@1": 0.5672,
-      "ground_truth_coverage@3": 0.7355,
-      "ground_truth_coverage@5": 0.7798,
+      "ground_truth_coverage@1": 0.4678,
+      "ground_truth_coverage@3": 0.6009,
+      "ground_truth_coverage@5": 0.6387,
       "abstain_retrieval_empty": 0.0
     },
     "legal": {
       "doc_hit@1": 1.0,
       "doc_hit@3": 1.0,
       "doc_hit@5": 1.0,
-      "ground_truth_coverage@1": 0.7371,
-      "ground_truth_coverage@3": 0.8524,
-      "ground_truth_coverage@5": 0.8613,
+      "ground_truth_coverage@1": 0.6944,
+      "ground_truth_coverage@3": 0.797,
+      "ground_truth_coverage@5": 0.844,
       "abstain_retrieval_empty": 0.0
     }
   },
@@ -73,7 +73,7 @@
       "doc_hit@1": true,
       "doc_hit@3": true,
       "doc_hit@5": true,
-      "ground_truth_coverage@1": 0.7142857142857143,
+      "ground_truth_coverage@1": 1.0,
       "ground_truth_coverage@3": 1.0,
       "ground_truth_coverage@5": 1.0
     },
@@ -99,7 +99,7 @@
       "doc_hit@1": true,
       "doc_hit@3": true,
       "doc_hit@5": true,
-      "ground_truth_coverage@1": 1.0,
+      "ground_truth_coverage@1": 0.3333333333333333,
       "ground_truth_coverage@3": 1.0,
       "ground_truth_coverage@5": 1.0
     },
@@ -264,8 +264,8 @@
       "signal": "cite",
       "retrieved": 5,
       "ground_truth_coverage@1": 0.21739130434782608,
-      "ground_truth_coverage@3": 0.4782608695652174,
-      "ground_truth_coverage@5": 0.6956521739130435
+      "ground_truth_coverage@3": 0.391304347826087,
+      "ground_truth_coverage@5": 0.4782608695652174
     },
     {
       "id": "What results did BERT report on the GLUE benchma",
@@ -283,9 +283,9 @@
       "class": "cite",
       "signal": "cite",
       "retrieved": 5,
-      "ground_truth_coverage@1": 0.8571428571428571,
-      "ground_truth_coverage@3": 1.0,
-      "ground_truth_coverage@5": 1.0
+      "ground_truth_coverage@1": 0.0,
+      "ground_truth_coverage@3": 0.0,
+      "ground_truth_coverage@5": 0.07142857142857142
     },
     {
       "id": "How many trainable parameters does the RAG model",
@@ -293,9 +293,9 @@
       "class": "cite",
       "signal": "cite",
       "retrieved": 5,
-      "ground_truth_coverage@1": 0.5,
-      "ground_truth_coverage@3": 0.6111111111111112,
-      "ground_truth_coverage@5": 0.8333333333333334
+      "ground_truth_coverage@1": 0.16666666666666666,
+      "ground_truth_coverage@3": 0.2777777777777778,
+      "ground_truth_coverage@5": 0.3888888888888889
     },
     {
       "id": "What are the two RAG formulations proposed by Le",
@@ -303,9 +303,9 @@
       "class": "cite",
       "signal": "cite",
       "retrieved": 5,
-      "ground_truth_coverage@1": 0.4666666666666667,
-      "ground_truth_coverage@3": 0.8,
-      "ground_truth_coverage@5": 0.8
+      "ground_truth_coverage@1": 0.06666666666666667,
+      "ground_truth_coverage@3": 0.06666666666666667,
+      "ground_truth_coverage@5": 0.13333333333333333
     },
     {
       "id": "What is the capital of France?",
@@ -356,8 +356,8 @@
       "signal": "cite",
       "retrieved": 5,
       "ground_truth_coverage@1": 0.15151515151515152,
-      "ground_truth_coverage@3": 0.18181818181818182,
-      "ground_truth_coverage@5": 0.21212121212121213
+      "ground_truth_coverage@3": 0.15151515151515152,
+      "ground_truth_coverage@5": 0.15151515151515152
     },
     {
       "id": "When are opinions of experts relevant under sect",
@@ -365,9 +365,9 @@
       "class": "cite",
       "signal": "cite",
       "retrieved": 5,
-      "ground_truth_coverage@1": 0.7727272727272727,
-      "ground_truth_coverage@3": 0.8636363636363636,
-      "ground_truth_coverage@5": 0.8636363636363636
+      "ground_truth_coverage@1": 0.45454545454545453,
+      "ground_truth_coverage@3": 0.5,
+      "ground_truth_coverage@5": 0.5
     },
     {
       "id": "What rule does section 60 of the Indian Evidence",
@@ -375,8 +375,8 @@
       "class": "cite",
       "signal": "cite",
       "retrieved": 5,
-      "ground_truth_coverage@1": 0.2777777777777778,
-      "ground_truth_coverage@3": 0.6111111111111112,
+      "ground_truth_coverage@1": 0.6111111111111112,
+      "ground_truth_coverage@3": 0.6666666666666666,
       "ground_truth_coverage@5": 0.6666666666666666
     },
     {
@@ -395,9 +395,9 @@
       "class": "cite",
       "signal": "cite",
       "retrieved": 5,
-      "ground_truth_coverage@1": 0.8095238095238095,
-      "ground_truth_coverage@3": 1.0,
-      "ground_truth_coverage@5": 1.0
+      "ground_truth_coverage@1": 0.3333333333333333,
+      "ground_truth_coverage@3": 0.6190476190476191,
+      "ground_truth_coverage@5": 0.7142857142857143
     },
     {
       "id": "On whom does the burden of proof lie under secti",
@@ -405,9 +405,9 @@
       "class": "cite",
       "signal": "cite",
       "retrieved": 5,
-      "ground_truth_coverage@1": 0.5833333333333334,
-      "ground_truth_coverage@3": 0.6666666666666666,
-      "ground_truth_coverage@5": 0.6666666666666666
+      "ground_truth_coverage@1": 0.75,
+      "ground_truth_coverage@3": 1.0,
+      "ground_truth_coverage@5": 1.0
     },
     {
       "id": "Who is competent to testify under section 118 of",
@@ -415,9 +415,9 @@
       "class": "cite",
       "signal": "cite",
       "retrieved": 5,
-      "ground_truth_coverage@1": 0.2727272727272727,
-      "ground_truth_coverage@3": 0.7575757575757576,
-      "ground_truth_coverage@5": 0.7878787878787878
+      "ground_truth_coverage@1": 0.3939393939393939,
+      "ground_truth_coverage@3": 0.42424242424242425,
+      "ground_truth_coverage@5": 0.9393939393939394
     },
     {
       "id": "What is a leading question under section 141 of ",
