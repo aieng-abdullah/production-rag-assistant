@@ -240,6 +240,26 @@ class TestCliAndDatasetLoading:
         with pytest.raises(SystemExit):
             parse_args(["--workspace", "medical"])
 
+    def test_offset_limit_defaults(self):
+        args = parse_args([])
+        assert args.offset == 0
+        assert args.limit is None
+
+    def test_offset_limit_parsed(self):
+        args = parse_args(["--offset", "58", "--limit", "42"])
+        assert args.offset == 58
+        assert args.limit == 42
+
+    def test_negative_offset_rejected_before_any_io(self):
+        from eval.eval_runner import main
+        with pytest.raises(SystemExit):
+            main(["--offset", "-1"])
+
+    def test_zero_limit_rejected_before_any_io(self):
+        from eval.eval_runner import main
+        with pytest.raises(SystemExit):
+            main(["--limit", "0"])
+
     def test_load_eval_dataset_reads_json(self, tmp_path):
         path = tmp_path / "dataset.json"
         path.write_text(json.dumps([{"question": "q", "ground_truth": "gt"}]))

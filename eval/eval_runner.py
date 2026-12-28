@@ -497,26 +497,55 @@ def parse_args(argv: Sequence[str] | None = None):
         default="academic",
         help="Default workspace for samples without an explicit workspace field.",
     )
+    parser.add_argument(
+        "--offset",
+        type=int,
+        default=0,
+        help="Skip the first N dataset items (split long runs across free-tier days).",
+    )
+    parser.add_argument(
+        "--limit",
+        type=int,
+        default=None,
+        help="Evaluate at most N items from offset (default: all remaining).",
+    )
     return parser.parse_args(argv)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(argv)
+    if args.offset < 0 or (args.limit is not None and args.limit <= 0):
+        raise SystemExit("--offset must be >= 0 and --limit must be > 0")
     Config.validate()
     enable_latency()
     logger.info(f"Starting RAG evaluation (default workspace={args.workspace})")
     eval_dataset = load_eval_dataset(EVAL_DATASET_PATH)
+    sliced = args.offset > 0 or args.limit is not None
+    if sliced:
+        end = None if args.limit is None else args.offset + args.limit
+        eval_dataset = eval_dataset[args.offset : end]
+        logger.info(
+            f"Dataset slice offset={args.offset} limit={args.limit} "
+            f"-> {len(eval_dataset)} items"
+        )
     samples = build_eval_samples(eval_dataset, workspace=args.workspace)
     failures = [s for s in samples if s.get("generation_error")]
     scores = evaluate_dataset(samples)
     threshold_results = check_thresholds(scores)
     latency = latency_snapshot()
+    results_path = RESULTS_PATH
+    if sliced:
+        results_path = str(
+            Path(RESULTS_PATH).with_name(
+                f"results_off{args.offset}_n{len(eval_dataset)}.json"
+            )
+        )
     save_results(
         scores,
         threshold_results,
         per_sample_report(samples),
         args.workspace,
-        RESULTS_PATH,
+        results_path,
         generation_failure_count=len(failures),
         latency=latency,
     )
