@@ -66,6 +66,29 @@ def build_provider_chain(overrides: ProviderOverrides | None = None) -> list[Pro
     return chain
 
 
+def content_text(response) -> str:
+    """Extract plain text from a chat-model response.
+
+    Groq/Anthropic/OpenAI return `content` as a str; Gemini responses
+    (langchain-google-genai with block-based models) return a list of
+    content blocks. Normalize both to str so parsers see text only.
+    """
+    content = response.content
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        parts: list[str] = []
+        for block in content:
+            if isinstance(block, str):
+                parts.append(block)
+            elif isinstance(block, dict) and isinstance(block.get("text"), str):
+                parts.append(block["text"])
+            elif hasattr(block, "text"):
+                parts.append(str(block.text))
+        return "".join(parts)
+    return str(content)
+
+
 def create_langchain_client(provider: Provider):
     """Instantiate the LangChain chat model for the given provider.
 

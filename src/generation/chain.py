@@ -35,6 +35,7 @@ from src.generation.providers import (
     Provider,
     ProviderOverrides,
     build_provider_chain,
+    content_text,
     create_langchain_client,
 )
 from src.config import Config
@@ -246,7 +247,7 @@ def _invoke_llm(
             logger.info(f"Trying provider: {provider.name} ({provider.model})")
             response = _call_provider_with_retry(provider, prompt, config)
             logger.info(f"Provider {provider.name} succeeded")
-            return response.content, _usage_from_lc_response(response)
+            return content_text(response), _usage_from_lc_response(response)
         except Exception as e:
             logger.warning(f"Provider {provider.name} failed after retries: {e}")
             last_error = e

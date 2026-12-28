@@ -22,7 +22,7 @@ from tenacity import retry, retry_if_exception_type, stop_after_attempt, wait_ex
 
 from src.config import Config
 from src.generation.latency import timed
-from src.generation.providers import Provider, create_langchain_client
+from src.generation.providers import Provider, content_text, create_langchain_client
 from src.generation.sanitize import sanitize_untrusted
 from src.generation.schema import StructuredAnswer
 
@@ -185,7 +185,7 @@ def _invoke_judge(prompt: str, callbacks: list | None = None) -> str:
     config = {"callbacks": callbacks} if callbacks else {}
     with timed():
         response = client.invoke(prompt, config=config)
-    return response.content
+    return content_text(response)
 
 
 def _extract_json(raw: str) -> dict | list | None:

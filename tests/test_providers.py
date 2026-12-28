@@ -1,5 +1,7 @@
 """Tests for LLM provider chain, client factory, and retry/failover logic."""
 
+from types import SimpleNamespace
+
 import pytest
 from unittest.mock import patch
 
@@ -7,6 +9,7 @@ from src.generation.providers import (
     Provider,
     ProviderOverrides,
     build_provider_chain,
+    content_text,
     create_langchain_client,
 )
 
@@ -201,3 +204,29 @@ class TestProviderDataclass:
         assert p.name == "groq"
         assert p.api_key == "key"
         assert p.model == "model"
+
+
+class TestContentText:
+    """Gemini returns list-of-blocks content; everyone else returns str."""
+
+    def test_str_content_passthrough(self):
+        assert content_text(SimpleNamespace(content='{"a": 1}')) == '{"a": 1}'
+
+    def test_list_of_text_dicts_joined(self):
+        resp = SimpleNamespace(
+            content=[{"type": "text", "text": "hello "}, {"type": "text", "text": "world"}]
+        )
+        assert content_text(resp) == "hello world"
+
+    def test_list_of_strings_joined(self):
+        assert content_text(SimpleNamespace(content=["a", "b"])) == "ab"
+
+    def test_list_of_objects_with_text_attr(self):
+        resp = SimpleNamespace(
+            content=[SimpleNamespace(text="part1"), SimpleNamespace(text="part2")]
+        )
+        assert content_text(resp) == "part1part2"
+
+    def test_unknown_block_types_skipped(self):
+        resp = SimpleNamespace(content=[{"type": "tool_use"}, "plain", 42])
+        assert content_text(resp) == "plain"
