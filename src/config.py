@@ -1,5 +1,6 @@
 """Centralized configuration for RAG Research Assistant."""
 
+import math
 import os
 import secrets
 from pathlib import Path
@@ -17,6 +18,57 @@ if _SECRETS_TOML.is_file():
     with _SECRETS_TOML.open("rb") as _f:
         for _key, _val in tomllib.load(_f).items():
             os.environ.setdefault(_key, str(_val))
+
+
+def _env_int(name: str, default: int, *, min_value: int | None = None) -> int:
+    """Parse an integer env var, raising ValueError naming the variable on bad input."""
+    raw = os.getenv(name)
+    if raw is None:
+        return default
+    try:
+        value = int(raw)
+    except ValueError as exc:
+        raise ValueError(f"Invalid {name}={raw!r}: expected an integer") from exc
+    if min_value is not None and value < min_value:
+        constraint = "non-negative" if min_value == 0 else f">= {min_value}"
+        raise ValueError(
+            f"Invalid {name}={raw!r}: expected an integer ({constraint}), got {value}"
+        )
+    return value
+
+
+def _env_float(
+    name: str,
+    default: float,
+    *,
+    min_value: float | None = None,
+    max_value: float | None = None,
+    strictly_positive: bool = False,
+) -> float:
+    """Parse a finite float env var, raising ValueError naming the variable on bad input."""
+    raw = os.getenv(name)
+    if raw is None:
+        return default
+    try:
+        value = float(raw)
+    except ValueError as exc:
+        raise ValueError(f"Invalid {name}={raw!r}: expected a float") from exc
+    if not math.isfinite(value):
+        raise ValueError(f"Invalid {name}={raw!r}: expected a finite float")
+    if strictly_positive and value <= 0:
+        raise ValueError(
+            f"Invalid {name}={raw!r}: expected a positive float (> 0), got {value}"
+        )
+    if min_value is not None and value < min_value:
+        constraint = "non-negative" if min_value == 0 else f">= {min_value}"
+        raise ValueError(
+            f"Invalid {name}={raw!r}: expected a float ({constraint}), got {value}"
+        )
+    if max_value is not None and value > max_value:
+        raise ValueError(
+            f"Invalid {name}={raw!r}: expected a float (<= {max_value}), got {value}"
+        )
+    return value
 
 
 class Config:
@@ -49,22 +101,22 @@ class Config:
     VOYAGE_RERANKER_MODEL = os.getenv("VOYAGE_RERANKER_MODEL", "rerank-3-lite")
     # Trial accounts (no payment method) are capped at 3 RPM / 10K TPM:
     # 64 inputs ≈ 3K tokens → 3 paced batches/min stays inside both caps.
-    VOYAGE_EMBED_BATCH_SIZE = int(os.getenv("VOYAGE_EMBED_BATCH_SIZE", "64"))
+    VOYAGE_EMBED_BATCH_SIZE = _env_int("VOYAGE_EMBED_BATCH_SIZE", 64, min_value=1)
     # Minimum spacing between batched embedding calls during ingestion.
-    VOYAGE_EMBED_PACE_S = float(os.getenv("VOYAGE_EMBED_PACE_S", "21"))
+    VOYAGE_EMBED_PACE_S = _env_float("VOYAGE_EMBED_PACE_S", 21.0, min_value=0.0)
     # Token budget, enforced as a rolling 60s window per model by
     # src/voyage_pacer.py rather than as a fixed interval between calls:
     # a rerank costs ~130x a query embedding, so one interval is too slow
     # for the cheap call and too loose for the expensive one.
-    VOYAGE_TPM_LIMIT = int(os.getenv("VOYAGE_TPM_LIMIT", "10000"))
-    VOYAGE_RPM_LIMIT = int(os.getenv("VOYAGE_RPM_LIMIT", "3"))
+    VOYAGE_TPM_LIMIT = _env_int("VOYAGE_TPM_LIMIT", 10000, min_value=1)
+    VOYAGE_RPM_LIMIT = _env_int("VOYAGE_RPM_LIMIT", 3, min_value=1)
     # Ceiling on a single pacing sleep, so one fat rerank cannot stall a
     # query for a minute without the log saying so.
-    VOYAGE_MAX_WAIT_S = float(os.getenv("VOYAGE_MAX_WAIT_S", "45"))
+    VOYAGE_MAX_WAIT_S = _env_float("VOYAGE_MAX_WAIT_S", 45.0, min_value=0.0)
     # TTL for the query-embedding cache (src/ingestion/embed_cache.py).
-    VOYAGE_CACHE_TTL_S = int(os.getenv("VOYAGE_CACHE_TTL_S", "3600"))
-    EMBED_TIMEOUT_S = float(os.getenv("EMBED_TIMEOUT_S", "30"))
-    RERANK_TIMEOUT_S = float(os.getenv("RERANK_TIMEOUT_S", "10"))
+    VOYAGE_CACHE_TTL_S = _env_int("VOYAGE_CACHE_TTL_S", 3600, min_value=0)
+    EMBED_TIMEOUT_S = _env_float("EMBED_TIMEOUT_S", 30.0, strictly_positive=True)
+    RERANK_TIMEOUT_S = _env_float("RERANK_TIMEOUT_S", 10.0, strictly_positive=True)
 
     # --- Groq LLM (primary, free) ---
     GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
@@ -93,22 +145,22 @@ class Config:
     # the retrieval gate proves they help (#111 / #127); enabling them
     # changes what the prompt, the quote verifier and the entailment judge
     # all see, so they move together through context_assembly.py.
-    CONTEXT_SECTION_WIDTH = int(os.getenv("CONTEXT_SECTION_WIDTH", "0"))
-    CONTEXT_NEIGHBOR_WINDOW = int(os.getenv("CONTEXT_NEIGHBOR_WINDOW", "0"))
+    CONTEXT_SECTION_WIDTH = _env_int("CONTEXT_SECTION_WIDTH", 0, min_value=0)
+    CONTEXT_NEIGHBOR_WINDOW = _env_int("CONTEXT_NEIGHBOR_WINDOW", 0, min_value=0)
     # Hard ceiling on assembled context, in characters. Exceeding it logs
     # and drops the lowest-ranked chunks deterministically — never raises.
-    CONTEXT_CHAR_BUDGET = int(os.getenv("CONTEXT_CHAR_BUDGET", "24000"))
+    CONTEXT_CHAR_BUDGET = _env_int("CONTEXT_CHAR_BUDGET", 24000, min_value=0)
 
     # --- Quotas (PLAN PR-3b, env-tunable) ---
-    DAILY_QUERY_LIMIT = int(os.getenv("DAILY_QUERY_LIMIT", "20"))
-    DOCUMENT_LIMIT = int(os.getenv("DOCUMENT_LIMIT", "5"))
-    STORAGE_LIMIT_MB = int(os.getenv("STORAGE_LIMIT_MB", "100"))
+    DAILY_QUERY_LIMIT = _env_int("DAILY_QUERY_LIMIT", 20, min_value=0)
+    DOCUMENT_LIMIT = _env_int("DOCUMENT_LIMIT", 5, min_value=0)
+    STORAGE_LIMIT_MB = _env_int("STORAGE_LIMIT_MB", 100, min_value=0)
     # Guest tier: free try-out before the login wall.
-    GUEST_QUERY_LIMIT = int(os.getenv("GUEST_QUERY_LIMIT", "3"))
+    GUEST_QUERY_LIMIT = _env_int("GUEST_QUERY_LIMIT", 3, min_value=0)
     # API guest tier (restored FastAPI layer — PLAN PR-6): ANON_* names kept
     # because src/services/quotas and its tests pin them. Same defaults.
-    ANON_QUERY_LIMIT = int(os.getenv("ANON_QUERY_LIMIT", "3"))
-    ANON_DOCUMENT_LIMIT = int(os.getenv("ANON_DOCUMENT_LIMIT", "1"))
+    ANON_QUERY_LIMIT = _env_int("ANON_QUERY_LIMIT", 3, min_value=0)
+    ANON_DOCUMENT_LIMIT = _env_int("ANON_DOCUMENT_LIMIT", 1, min_value=0)
 
     # --- Workspaces (PLAN PR-4): two niches, one engine ---
     WORKSPACES = ("legal", "academic")
@@ -128,7 +180,9 @@ class Config:
     # Production: off by default. Set LANGFUSE_ENABLED=on to enable.
     LANGFUSE_ENABLED = os.getenv("LANGFUSE_ENABLED", "off") == "on"
     # Sample rate 0.0-1.0. 0.0 = disabled, 1.0 = all. Production default 0.0.
-    LANGFUSE_SAMPLE_RATE = float(os.getenv("LANGFUSE_SAMPLE_RATE", "0.0"))
+    LANGFUSE_SAMPLE_RATE = _env_float(
+        "LANGFUSE_SAMPLE_RATE", 0.0, min_value=0.0, max_value=1.0
+    )
     # Debug mode: if on, includes full prompt/answer/chunk text in traces (dev only).
     LANGFUSE_DEBUG = os.getenv("LANGFUSE_DEBUG", "off") == "on"
 
@@ -151,7 +205,7 @@ class Config:
     # API auth (restored FastAPI layer): HS256 signing key — env-only,
     # never logged, required once Google creds are set.
     JWT_SECRET = os.getenv("JWT_SECRET", "")
-    JWT_TTL_DAYS = int(os.getenv("JWT_TTL_DAYS", "7"))
+    JWT_TTL_DAYS = _env_int("JWT_TTL_DAYS", 7, min_value=1)
     # Demo login (PR-6): "on" | "off" | "" = auto (on exactly when no
     # Google creds — local clones get demo access, deployments with real
     # auth do not). Explicit env always wins.
@@ -159,9 +213,6 @@ class Config:
 
     # Auth mode
     APP_AUTH_ENABLED = os.getenv("APP_AUTH", "off") == "on"
-
-    # Guest tier (replaces ANON_QUERY_LIMIT)
-    GUEST_QUERY_LIMIT = int(os.getenv("GUEST_QUERY_LIMIT", "3"))
 
     @classmethod
     def validate(cls):
