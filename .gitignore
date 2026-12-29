@@ -40,3 +40,4 @@ htmlcov/
 chroma_data/
 # SQLite app DB (PLAN PR-2a, DATABASE_URL default)
 data/*.db
+data/qdrant_local/

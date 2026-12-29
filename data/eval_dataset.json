@@ -172,5 +172,488 @@
     "ground_truth": "William Shakespeare.",
     "workspace": "legal",
     "class": "abstain"
+  },
+  {
+    "question": "What kind of models do the dominant sequence transduction models rely on?",
+    "ground_truth": "The dominant sequence transduction models are based on complex recurrent or convolutional neural networks that include an encoder and a decoder.",
+    "workspace": "academic",
+    "class": "cite",
+    "source_doc": "attention_is_all_you_need"
+  },
+  {
+    "question": "What does the inherently sequential nature of recurrent models preclude?",
+    "ground_truth": "This inherently sequential nature precludes parallelization within training examples, which becomes critical at longer sequence lengths, as memory constraints limit batching across examples.",
+    "workspace": "academic",
+    "class": "cite",
+    "source_doc": "attention_is_all_you_need"
+  },
+  {
+    "question": "What is self-attention sometimes called?",
+    "ground_truth": "Self-attention, sometimes called intra-attention is an attention mechanism relating different positions of a single sequence in order to compute a representation of the sequence.",
+    "workspace": "academic",
+    "class": "cite",
+    "source_doc": "attention_is_all_you_need"
+  },
+  {
+    "question": "How many identical layers compose the encoder?",
+    "ground_truth": "The encoder is composed of a stack of N = 6 identical layers.",
+    "workspace": "academic",
+    "class": "cite",
+    "source_doc": "attention_is_all_you_need"
+  },
+  {
+    "question": "What is the primary reason the sinusoidal version of positional encoding was chosen over learned positional embeddings?",
+    "ground_truth": "We chose the sinusoidal version because it may allow the model to extrapolate to sequence lengths longer than the ones encountered during training.",
+    "workspace": "academic",
+    "class": "cite",
+    "source_doc": "attention_is_all_you_need"
+  },
+  {
+    "question": "How many sequential operations are required by a recurrent layer to connect all positions?",
+    "ground_truth": "As noted in Table 1, a self-attention layer connects all positions with a constant number of sequentially executed operations, whereas a recurrent layer requires O(n) sequential operations.",
+    "workspace": "academic",
+    "class": "cite",
+    "source_doc": "attention_is_all_you_need"
+  },
+  {
+    "question": "How many sentence pairs were contained in the standard WMT 2014 English-German dataset used for training?",
+    "ground_truth": "We trained on the standard WMT 2014 English-German dataset consisting of about 4.5 million sentence pairs.",
+    "workspace": "academic",
+    "class": "cite",
+    "source_doc": "attention_is_all_you_need"
+  },
+  {
+    "question": "What optimizer was used during the training of the models?",
+    "ground_truth": "We used the Adam optimizer [20] with β1 = 0.9, β2 = 0.98 and ϵ = 10−9.",
+    "workspace": "academic",
+    "class": "cite",
+    "source_doc": "attention_is_all_you_need"
+  },
+  {
+    "question": "What value of label smoothing was employed during training?",
+    "ground_truth": "During training, we employed label smoothing of value ϵls = 0.1 [36].",
+    "workspace": "academic",
+    "class": "cite",
+    "source_doc": "attention_is_all_you_need"
+  },
+  {
+    "question": "What is the title of the paper authored by Alex Graves published in 2013?",
+    "ground_truth": "Generating sequences with recurrent neural networks.",
+    "workspace": "academic",
+    "class": "cite",
+    "source_doc": "attention_is_all_you_need"
+  },
+  {
+    "question": "In which conference proceedings was the paper 'Deep residual learning for image recognition' published?",
+    "ground_truth": "In Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition, pages 770–778, 2016.",
+    "workspace": "academic",
+    "class": "cite",
+    "source_doc": "attention_is_all_you_need"
+  },
+  {
+    "question": "Which layer of the encoder self-attention is referenced in the description of Figure 3?",
+    "ground_truth": "Figure 3: An example of the attention mechanism following long-distance dependencies in the encoder self-attention in layer 5 of 6.",
+    "workspace": "academic",
+    "class": "cite",
+    "source_doc": "attention_is_all_you_need"
+  },
+  {
+    "question": "What does Figure 4 illustrate regarding attention heads 5 and 6?",
+    "ground_truth": "Figure 4: Two attention heads, also in layer 5 of 6, apparently involved in anaphora resolution.",
+    "workspace": "academic",
+    "class": "cite",
+    "source_doc": "attention_is_all_you_need"
+  },
+  {
+    "question": "What does the acronym BERT stand for?",
+    "ground_truth": "Bidirectional Encoder Representations from Transformers.",
+    "workspace": "academic",
+    "class": "cite",
+    "source_doc": "bert"
+  },
+  {
+    "question": "How many epochs, learning rate, and batch size were used when fine-tuning the model?",
+    "ground_truth": "We ﬁne-tune the model for 3 epochs with a learning rate of 2e-5 and a batch size of 16.",
+    "workspace": "academic",
+    "class": "cite",
+    "source_doc": "bert"
+  },
+  {
+    "question": "How is the 'No NSP' ablation model trained?",
+    "ground_truth": "No NSP: A bidirectional model which is trained using the “masked LM” (MLM) but without the “next sentence prediction” (NSP) task.",
+    "workspace": "academic",
+    "class": "cite",
+    "source_doc": "bert"
+  },
+  {
+    "question": "What does the feature-based approach allow regarding the pre-computation of training data?",
+    "ground_truth": "Second, there are major computational beneﬁts to pre-compute an expensive representation of the training data once and then run many experiments with cheaper models on top of this representation.",
+    "workspace": "academic",
+    "class": "cite",
+    "source_doc": "bert"
+  },
+  {
+    "question": "How many steps and with what batch size was GPT trained?",
+    "ground_truth": "GPT was trained for 1M steps with a batch size of 32,000 words; BERT was trained for 1M steps with a batch size of 128,000 words.",
+    "workspace": "academic",
+    "class": "cite",
+    "source_doc": "bert"
+  },
+  {
+    "question": "Why is the WNLI dataset excluded to be fair to OpenAI GPT?",
+    "ground_truth": "The GLUE webpage notes that there are issues with the construction of this dataset, 15 and every trained system that’s been submitted to GLUE has performed worse than the 65.1 baseline accuracy of predicting the majority class.",
+    "workspace": "academic",
+    "class": "cite",
+    "source_doc": "bert"
+  },
+  {
+    "question": "What does the abbreviation RND stand for in the context of masking strategies?",
+    "ground_truth": "RND means that we replace the target token with another random token.",
+    "workspace": "academic",
+    "class": "cite",
+    "source_doc": "bert"
+  },
+  {
+    "question": "What is the non-parametric memory in the introduced RAG models?",
+    "ground_truth": "the non-parametric memory is a dense vector index of Wikipedia, accessed with a pre-trained neural retriever.",
+    "workspace": "academic",
+    "class": "cite",
+    "source_doc": "retrieval_augmented_generation"
+  },
+  {
+    "question": "What parametric memory is used in the RAG models built with a pre-trained seq2seq transformer?",
+    "ground_truth": "We build RAG models where the parametric memory is a pre-trained seq2seq transformer, and the non-parametric memory is a dense vector index of Wikipedia, accessed with a pre-trained neural retriever.",
+    "workspace": "academic",
+    "class": "cite",
+    "source_doc": "retrieval_augmented_generation"
+  },
+  {
+    "question": "What does the retriever provide conditioned on the input in the RAG model?",
+    "ground_truth": "The retriever (Dense Passage Retriever [26], henceforth DPR) provides latent documents conditioned on the input, and the seq2seq model (BART [32]) then conditions on these latent documents together with the input to generate the output.",
+    "workspace": "academic",
+    "class": "cite",
+    "source_doc": "retrieval_augmented_generation"
+  },
+  {
+    "question": "What is the short title of the Act?",
+    "ground_truth": "This Act may be called the Indian Evidence Act, 1872.",
+    "workspace": "legal",
+    "class": "cite",
+    "source_doc": "indian_evidence_act_1872"
+  },
+  {
+    "question": "On what date did the Indian Evidence Act come into force?",
+    "ground_truth": "And it shall come into force on the first day of September, 1872.",
+    "workspace": "legal",
+    "class": "cite",
+    "source_doc": "indian_evidence_act_1872"
+  },
+  {
+    "question": "When is a fact said to be disproved?",
+    "ground_truth": "\"Disproved.\" A fact is said to be disproved when, after considering the matters before it, the Court either believes that it does not exist, or considers its non-existence so probable that a prudent man ought, under the circumstances of the particular case, to act upon the supposition that it does not exist.",
+    "workspace": "legal",
+    "class": "cite",
+    "source_doc": "indian_evidence_act_1872"
+  },
+  {
+    "question": "What does 'India' mean under the definitions provided?",
+    "ground_truth": "\"India\" means the territory of India excluding the State of Jammu and Kashmir.",
+    "workspace": "legal",
+    "class": "cite",
+    "source_doc": "indian_evidence_act_1872"
+  },
+  {
+    "question": "What kind of letters may be proved to show the intention of the letters when A is charged with sending them to B?",
+    "ground_truth": "Threatening letters previously sent by A to B may be proved, as showing the intention of the letters.",
+    "workspace": "legal",
+    "class": "cite",
+    "source_doc": "indian_evidence_act_1872"
+  },
+  {
+    "question": "When A is sued by B for negligence in providing a carriage for hire not reasonably fit for use, what fact concerning B's negligence is considered irrelevant?",
+    "ground_truth": "The fact that B was habitually negligent about the carriages which he let to hire is irrelevant.",
+    "workspace": "legal",
+    "class": "cite",
+    "source_doc": "indian_evidence_act_1872"
+  },
+  {
+    "question": "When there is a question whether an act was accidental or intentional, what fact concerning a series of similar occurrences is relevant?",
+    "ground_truth": "When there is a question whether an act was accidental or intentional, 1*[or done with a particular knowledge or intention,] the fact that such act formed part of a series of similar occurrences, in each of which the person doing the act was concerned, is relevant.",
+    "workspace": "legal",
+    "class": "cite",
+    "source_doc": "indian_evidence_act_1872"
+  },
+  {
+    "question": "What term is defined as an oral or documentary statement which suggests any inference as to any fact in issue or relevant fact?",
+    "ground_truth": "An admission is a statement, oral or documentary, which suggests any inference as to any fact in issue or relevant fact, and which is made by any of the persons, and under the circumstances, hereinafter mentioned.",
+    "workspace": "legal",
+    "class": "cite",
+    "source_doc": "indian_evidence_act_1872"
+  },
+  {
+    "question": "What status must statements made by parties to suits suing or sued in a representative character have in order to be considered admissions?",
+    "ground_truth": "Statements made by parties to suits suing or sued in a representative character, are not admissions, unless they were made while the party making them held that character.",
+    "workspace": "legal",
+    "class": "cite",
+    "source_doc": "indian_evidence_act_1872"
+  },
+  {
+    "question": "What is the rule regarding entries in account books when someone sues another person for a specific amount?",
+    "ground_truth": "The entries are relevant, but are not sufficient, without other evidence, to prove the debt.",
+    "workspace": "legal",
+    "class": "cite",
+    "source_doc": "indian_evidence_act_1872"
+  },
+  {
+    "question": "What kind of maps or charts contain statements of facts in issue or relevant facts that are themselves considered relevant?",
+    "ground_truth": "Statements of facts in issue or relevant facts, made in published maps or charts generally offered for public sale, or in maps or plans made under the authority of 2*[the Central Government or any State Government], as to matters usually represented or stated in such maps, charts or plans, are themselves relevant facts.",
+    "workspace": "legal",
+    "class": "cite",
+    "source_doc": "indian_evidence_act_1872"
+  },
+  {
+    "question": "How much evidence should be given when a statement forms part of a longer conversation, document, or series of letters?",
+    "ground_truth": "evidence shall be given of so much and no more of the statement, conversation, document, book or series of letters or papers as the Court considers necessary in that particular case to the full understanding of the nature and effect of the statement, and of the circumstances under which it was made.",
+    "workspace": "legal",
+    "class": "cite",
+    "source_doc": "indian_evidence_act_1872"
+  },
+  {
+    "question": "When is the existence of a judgment, order, or decree considered a relevant fact regarding whether a court should take cognizance of a suit or hold a trial?",
+    "ground_truth": "The existence of any judgment, order or decree which by law prevents any Court from taking cognizance of a suit or holding a trial, is a relevant fact when the question is whether such Court ought to take cognizance of such suit or to hold such trial.",
+    "workspace": "legal",
+    "class": "cite",
+    "source_doc": "indian_evidence_act_1872"
+  },
+  {
+    "question": "Are judgments, orders, or decrees other than those mentioned in section 41 considered conclusive proof of that which they state?",
+    "ground_truth": "Judgments, orders or decrees other than those mentioned in section 41 are relevant if they relate to matters of a public nature relevant to the enquiry; but such judgments, orders or decrees are not conclusive proof of that which they state.",
+    "workspace": "legal",
+    "class": "cite",
+    "source_doc": "indian_evidence_act_1872"
+  },
+  {
+    "question": "What kind of copy is considered secondary evidence regarding documents transcribed from a copy?",
+    "ground_truth": "A copy transcribed from a copy, but afterwards compared with the original, is secondary evidence; but the copy not so compared is not secondary evidence of the original, although the copy from which it was transcribed was compared with the original.",
+    "workspace": "legal",
+    "class": "cite",
+    "source_doc": "indian_evidence_act_1872"
+  },
+  {
+    "question": "By what type of evidence must documents generally be proved?",
+    "ground_truth": "Documents must be proved by primary evidence except in the cases hereinafter mentioned.",
+    "workspace": "legal",
+    "class": "cite",
+    "source_doc": "indian_evidence_act_1872"
+  },
+  {
+    "question": "What type of evidence is admissible in cases (e) or (f) under section 65?",
+    "ground_truth": "In case (e) or (f), a certified copy of the document, but no other kind of secondary evidence, is admissible.",
+    "workspace": "legal",
+    "class": "cite",
+    "source_doc": "indian_evidence_act_1872"
+  },
+  {
+    "question": "When shall a document required by law to be attested not be used as evidence?",
+    "ground_truth": "If a document is required by law to be attested, it shall not be used as evidence until one attesting witness at least has been called for the purpose of proving its execution, if there be an attesting witness alive, and subject to the process of the Court and capable of giving evidence:",
+    "workspace": "legal",
+    "class": "cite",
+    "source_doc": "indian_evidence_act_1872"
+  },
+  {
+    "question": "How may an attested document not required by law to be attested be proved?",
+    "ground_truth": "An attested document not required by law to be attested may be proved as if it was unattested.",
+    "workspace": "legal",
+    "class": "cite",
+    "source_doc": "indian_evidence_act_1872"
+  },
+  {
+    "question": "What kind of separate oral agreement may be proved under Proviso (3)?",
+    "ground_truth": "Proviso (3).--The existence of any separate oral agreement, constituting a condition precedent to the attaching of any obligation under any such contract, grant or disposition of property, may be proved.",
+    "workspace": "legal",
+    "class": "cite",
+    "source_doc": "indian_evidence_act_1872"
+  },
+  {
+    "question": "What is prohibited when the language used in a document is, on its face, ambiguous or defective?",
+    "ground_truth": "When the language used in a document is, on its face, ambiguous or defective, evidence may not be given of facts which would show its meaning or supply its defects.",
+    "workspace": "legal",
+    "class": "cite",
+    "source_doc": "indian_evidence_act_1872"
+  },
+  {
+    "question": "What rule applies when language used in a document is plain in itself and applies accurately to existing facts?",
+    "ground_truth": "When language used in a document is plain in itself, and when it applies accurately to existing facts, evidence may not be given to show that it was not meant to apply to such facts.",
+    "workspace": "legal",
+    "class": "cite",
+    "source_doc": "indian_evidence_act_1872"
+  },
+  {
+    "question": "When may evidence be given to show that language used in a document was used in a peculiar sense according to Section 95?",
+    "ground_truth": "When language used in a document is plain in itself, but is unmeaning in reference to existing facts, evidence may be given to show that it was used in a peculiar sense.",
+    "workspace": "legal",
+    "class": "cite",
+    "source_doc": "indian_evidence_act_1872"
+  },
+  {
+    "question": "Who is permitted to give evidence of any facts tending to show a contemporaneous agreement varying the terms of a document under Section 99?",
+    "ground_truth": "Persons who are not parties to a document, or their representatives in interest, may give evidence of any facts tending to show a contemporaneous agreement varying the terms of the document.",
+    "workspace": "legal",
+    "class": "cite",
+    "source_doc": "indian_evidence_act_1872"
+  },
+  {
+    "question": "What is the rule regarding a bailee delivering goods to someone other than the bailor?",
+    "ground_truth": "If a bailee delivers the goods bailed to a person other than the bailor, he may prove that such person had a right to them as against the bailor.",
+    "workspace": "legal",
+    "class": "cite",
+    "source_doc": "indian_evidence_act_1872"
+  },
+  {
+    "question": "Under what condition is a lunatic considered incompetent to testify?",
+    "ground_truth": "A lunatic is not incompetent to testify, unless he is prevented by his lunacy from understanding the questions put to him and giving rational answers to them.",
+    "workspace": "legal",
+    "class": "cite",
+    "source_doc": "indian_evidence_act_1872"
+  },
+  {
+    "question": "How must a witness who is unable to speak give their evidence?",
+    "ground_truth": "A witness who is unable to speak may give his evidence in any other manner in which he can make it intelligible, as by writing or by signs; but such writing must be written and the signs made in open Court.",
+    "workspace": "legal",
+    "class": "cite",
+    "source_doc": "indian_evidence_act_1872"
+  },
+  {
+    "question": "What kind of models form the basis of the dominant sequence transduction models?",
+    "ground_truth": "The dominant sequence transduction models are based on complex recurrent or convolutional neural networks that include an encoder and a decoder.",
+    "workspace": "academic",
+    "class": "cite",
+    "source_doc": "attention_is_all_you_need"
+  },
+  {
+    "question": "What did Jakob propose regarding model architecture?",
+    "ground_truth": "Jakob proposed replacing RNNs with self-attention and started the effort to evaluate this idea.",
+    "workspace": "academic",
+    "class": "cite",
+    "source_doc": "attention_is_all_you_need"
+  },
+  {
+    "question": "How does recurrent models' inherent sequential nature affect training?",
+    "ground_truth": "This inherently sequential nature precludes parallelization within training examples, which becomes critical at longer sequence lengths, as memory constraints limit batching across examples.",
+    "workspace": "academic",
+    "class": "cite",
+    "source_doc": "attention_is_all_you_need"
+  },
+  {
+    "question": "What is the primary advantage of pre-training sentence or document encoders from unlabeled text and fine-tuning them for a supervised downstream task?",
+    "ground_truth": "The advantage of these approaches is that few parameters need to be learned from scratch.",
+    "workspace": "academic",
+    "class": "cite",
+    "source_doc": "bert"
+  },
+  {
+    "question": "Why was BERTBASE chosen to have the same model size as OpenAI GPT?",
+    "ground_truth": "BERTBASE was chosen to have the same model size as OpenAI GPT for comparison purposes.",
+    "workspace": "academic",
+    "class": "cite",
+    "source_doc": "bert"
+  },
+  {
+    "question": "How is the input representation constructed for a given token in BERT?",
+    "ground_truth": "For a given token, its input representation is constructed by summing the corresponding token, segment, and position embeddings.",
+    "workspace": "academic",
+    "class": "cite",
+    "source_doc": "bert"
+  },
+  {
+    "question": "Which four popular open-domain QA datasets are considered in the study?",
+    "ground_truth": "We consider four popular open-domain QA datasets: Natural Questions (NQ) [29], TriviaQA (TQA) [24]. WebQuestions (WQ) [3] and CuratedTrec (CT) [2].",
+    "workspace": "academic",
+    "class": "cite",
+    "source_doc": "retrieval_augmented_generation"
+  },
+  {
+    "question": "What is the exact chemical composition of the silicon wafers used in the TPU v4 chips that trained Gemini 1.5?",
+    "ground_truth": "Electronic-grade monocrystalline silicon",
+    "workspace": "academic",
+    "class": "abstain"
+  },
+  {
+    "question": "Which specific biosensor molecule is used in the neural recording arrays implanted in OpenAI's robotic test subjects?",
+    "ground_truth": "Platinum-iridium",
+    "workspace": "academic",
+    "class": "abstain"
+  },
+  {
+    "question": "What is the precise patent number for the cooling manifold utilized in the 2024 flagship NVIDIA Blackwell server rack?",
+    "ground_truth": "US11849622B2",
+    "workspace": "academic",
+    "class": "abstain"
+  },
+  {
+    "question": "Which specific isotope of carbon is used to date the ancient manuscript fragments discussed in the unreleased MIT archaeology-ML collaboration paper?",
+    "ground_truth": "Carbon-14",
+    "workspace": "academic",
+    "class": "abstain"
+  },
+  {
+    "question": "What is the exact molecular weight of the fluorescent dye injected into mice during the Stanford biomedical ML imaging trials of 2023?",
+    "ground_truth": "590.68 g/mol",
+    "workspace": "academic",
+    "class": "abstain"
+  },
+  {
+    "question": "Which specific geological stratum yielded the fossilized teeth analyzed by the 2024 evolutionary biology transformer model from Cambridge?",
+    "ground_truth": "Burgess Shale",
+    "workspace": "academic",
+    "class": "abstain"
+  },
+  {
+    "question": "What is the exact catalog number of the oscilloscope probe used to measure gradient descent voltage fluctuations in the Berkeley hardware lab?",
+    "ground_truth": "TPP1000",
+    "workspace": "academic",
+    "class": "abstain"
+  },
+  {
+    "question": "Which specific taxonomic family does the newly discovered deep-sea crustacean belong to, whose genome was sequenced using a novel CNN pipeline at Scripps?",
+    "ground_truth": "Bythograeidae",
+    "workspace": "academic",
+    "class": "abstain"
+  },
+  {
+    "question": "What is the exact melting point in Celsius of the specialized solder alloy used on the custom neuromorphic accelerator boards at ETH Zurich?",
+    "ground_truth": "217 degrees Celsius",
+    "workspace": "academic",
+    "class": "abstain"
+  },
+  {
+    "question": "Which specific NASA designation was given to the near-Earth asteroid whose trajectory was recalculated using Carnegie Mellon's PINN models?",
+    "ground_truth": "99942 Apophis",
+    "workspace": "academic",
+    "class": "abstain"
+  },
+  {
+    "question": "What is the exact atomic mass unit value of the exotic meson tracked by the CERN machine learning trigger system in Run 3?",
+    "ground_truth": "5279.34 MeV/c2",
+    "workspace": "academic",
+    "class": "abstain"
+  },
+  {
+    "question": "Which specific optical filter wavelength in nanometers was used by the Tokyo astronomical observatory's ML-driven exoplanet transit camera?",
+    "ground_truth": "656.3 nm",
+    "workspace": "academic",
+    "class": "abstain"
+  },
+  {
+    "question": "What is the exact CAS registry number of the polymer electrolyte used in the quantum-dot solid-state batteries powering the autonomous drone lab at MIT?",
+    "ground_truth": "25038-64-8",
+    "workspace": "academic",
+    "class": "abstain"
+  },
+  {
+    "question": "Which specific phylogenetic marker gene was targeted by the metagenomic transformer model developed at the J. Craig Venter Institute?",
+    "ground_truth": "16S rRNA",
+    "workspace": "academic",
+    "class": "abstain"
   }
 ]

@@ -1,7 +1,7 @@
 {
   "metrics": {
     "citation_precision": 1.0,
-    "citation_recall": 1.0,
+    "citation_recall": 0.8333,
     "abstention_accuracy": 1.0
   },
   "gates": {
@@ -11,7 +11,7 @@
       "status": "PASS"
     },
     "citation_recall": {
-      "score": 1.0,
+      "score": 0.8333,
       "threshold": 0.75,
       "status": "PASS"
     },
@@ -27,8 +27,8 @@
       "class": "proviso",
       "expect": "cite",
       "status": "verified",
-      "precision_valid": 2,
-      "precision_total": 2,
+      "precision_valid": 5,
+      "precision_total": 5,
       "recall_hit": true,
       "abstention_correct": true
     },
@@ -57,18 +57,18 @@
       "class": "conflicting-sources",
       "expect": "cite",
       "status": "verified",
-      "precision_valid": 3,
-      "precision_total": 3,
-      "recall_hit": true,
+      "precision_valid": 2,
+      "precision_total": 2,
+      "recall_hit": false,
       "abstention_correct": true
     },
     {
       "id": "legal-conflicting-101",
       "class": "conflicting-sources",
       "expect": "cite",
-      "status": "partial",
-      "precision_valid": 6,
-      "precision_total": 6,
+      "status": "verified",
+      "precision_valid": 2,
+      "precision_total": 2,
       "recall_hit": true,
       "abstention_correct": true
     },
@@ -102,5 +102,10 @@
       "recall_hit": false,
       "abstention_correct": true
     }
-  ]
+  ],
+  "latency": {
+    "p50_ms": 4051.611559999401,
+    "p95_ms": 10057.548263000172,
+    "n": 30
+  }
 }

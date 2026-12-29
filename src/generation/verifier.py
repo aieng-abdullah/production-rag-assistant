@@ -21,7 +21,8 @@ from pydantic import BaseModel
 from tenacity import retry, retry_if_exception_type, stop_after_attempt, wait_exponential
 
 from src.config import Config
-from src.generation.providers import Provider, create_langchain_client
+from src.generation.latency import timed
+from src.generation.providers import Provider, content_text, create_langchain_client
 from src.generation.sanitize import sanitize_untrusted
 from src.generation.schema import StructuredAnswer
 
@@ -159,6 +160,18 @@ def build_batch_judge_prompt(claims: list, chunks: list[dict]) -> str:
 Classify every claim against the evidence. JSON only:"""
 
 
+def _judge_provider() -> Provider:
+    """Judge provider: Gemini (Google AI Studio) when keyed, else Groq.
+
+    Gemini's free tier has far higher limits than Groq's 200K tokens/day,
+    which the judge burns through on large answers. VERIFY_MODEL stays the
+    Groq judge name; Gemini uses Config.GEMINI_MODEL.
+    """
+    if Config.GEMINI_API_KEY:
+        return Provider("gemini", Config.GEMINI_API_KEY, Config.GEMINI_MODEL)
+    return Provider("groq", Config.GROQ_API_KEY, Config.VERIFY_MODEL)
+
+
 @retry(
     stop=stop_after_attempt(3),
     wait=wait_exponential(multiplier=1, min=1, max=5),
@@ -166,12 +179,13 @@ Classify every claim against the evidence. JSON only:"""
     reraise=True,
 )
 def _invoke_judge(prompt: str, callbacks: list | None = None) -> str:
-    """Call the judge model (Groq + Config.VERIFY_MODEL) with retry."""
-    provider = Provider("groq", Config.GROQ_API_KEY, Config.VERIFY_MODEL)
+    """Call the judge model with retry (Gemini-first, Groq fallback)."""
+    provider = _judge_provider()
     client = create_langchain_client(provider)
     config = {"callbacks": callbacks} if callbacks else {}
-    response = client.invoke(prompt, config=config)
-    return response.content
+    with timed():
+        response = client.invoke(prompt, config=config)
+    return content_text(response)
 
 
 def _extract_json(raw: str) -> dict | list | None:

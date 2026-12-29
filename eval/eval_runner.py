@@ -29,12 +29,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from argparse import ArgumentParser
 
 import pandas as pd
-from langchain_groq import ChatGroq
 from loguru import logger
 
 from src.config import Config
 from src.db.qdrant_client import load_all_chunks
 from src.generation.chain import generate
+from src.generation.latency import LatencyCallbackHandler, enable as enable_latency, snapshot as latency_snapshot
+from src.generation.providers import Provider, create_langchain_client
 from src.generation.schema import AnswerVerificationError
 from src.ingestion.embedder import _get_model as get_embedding_model
 from src.retrieval.bm25_index import build_bm25_index
@@ -105,11 +106,29 @@ def _import_ragas():
     }
 
 
+def _judge_provider() -> Provider:
+    """Ragas judge provider: Gemini when keyed (higher free-tier limits),
+    else Groq. context_precision issues one LLM call per candidate context,
+    which exceeds Groq's 200K tokens/day on free tier."""
+    if Config.GEMINI_API_KEY:
+        return Provider("gemini", Config.GEMINI_API_KEY, Config.GEMINI_MODEL)
+    return Provider("groq", Config.GROQ_API_KEY, Config.GROQ_MODEL)
+
+
 def _get_llm():
     global _llm
     if _llm is None:
+        client = create_langchain_client(_judge_provider())
+        # Ragas sets .temperature/.n on the client before every call, but
+        # with_config() below returns a pydantic RunnableBinding
+        # (extra="ignore") that rejects attribute writes with ValueError.
+        # So: pin the temperature Ragas would have set (0.01) on the raw
+        # client, then bypass its juggling via the wrapper's flags.
+        if hasattr(client, "temperature"):
+            client.temperature = 0.01
+        client = client.with_config(callbacks=[LatencyCallbackHandler()])
         _llm = _import_ragas()["LangchainLLMWrapper"](
-            ChatGroq(api_key=Config.GROQ_API_KEY, model=Config.GROQ_MODEL)
+            client, bypass_temperature=True, bypass_n=True
         )
     return _llm
 
@@ -462,6 +481,7 @@ def save_results(
     workspace: str,
     output_path: str,
     generation_failure_count: int,
+    latency: Dict[str, Any] | None = None,
 ) -> None:
     report = {
         "workspace": workspace,
@@ -470,6 +490,8 @@ def save_results(
         "generation_failure_count": generation_failure_count,
         "per_sample": per_sample,
     }
+    if latency is not None:
+        report["latency"] = latency
     with open(output_path, "w", encoding="utf-8") as f:
         json.dump(report, f, indent=2)
     logger.info(f"Results saved to {output_path}")
@@ -483,25 +505,57 @@ def parse_args(argv: Sequence[str] | None = None):
         default="academic",
         help="Default workspace for samples without an explicit workspace field.",
     )
+    parser.add_argument(
+        "--offset",
+        type=int,
+        default=0,
+        help="Skip the first N dataset items (split long runs across free-tier days).",
+    )
+    parser.add_argument(
+        "--limit",
+        type=int,
+        default=None,
+        help="Evaluate at most N items from offset (default: all remaining).",
+    )
     return parser.parse_args(argv)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(argv)
+    if args.offset < 0 or (args.limit is not None and args.limit <= 0):
+        raise SystemExit("--offset must be >= 0 and --limit must be > 0")
     Config.validate()
+    enable_latency()
     logger.info(f"Starting RAG evaluation (default workspace={args.workspace})")
     eval_dataset = load_eval_dataset(EVAL_DATASET_PATH)
+    sliced = args.offset > 0 or args.limit is not None
+    if sliced:
+        end = None if args.limit is None else args.offset + args.limit
+        eval_dataset = eval_dataset[args.offset : end]
+        logger.info(
+            f"Dataset slice offset={args.offset} limit={args.limit} "
+            f"-> {len(eval_dataset)} items"
+        )
     samples = build_eval_samples(eval_dataset, workspace=args.workspace)
     failures = [s for s in samples if s.get("generation_error")]
     scores = evaluate_dataset(samples)
     threshold_results = check_thresholds(scores)
+    latency = latency_snapshot()
+    results_path = RESULTS_PATH
+    if sliced:
+        results_path = str(
+            Path(RESULTS_PATH).with_name(
+                f"results_off{args.offset}_n{len(eval_dataset)}.json"
+            )
+        )
     save_results(
         scores,
         threshold_results,
         per_sample_report(samples),
         args.workspace,
-        RESULTS_PATH,
+        results_path,
         generation_failure_count=len(failures),
+        latency=latency,
     )
 
     print("\n==============================")
@@ -512,6 +566,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             f"{metric}: {result['score']:.4f} "
             f"(threshold={result['threshold']}) => {result['status']}"
         )
+    if latency["n"]:
+        p50 = latency["p50_ms"]
+        p95 = latency["p95_ms"]
+        print(f"LLM latency p50={p50:.0f}ms p95={p95:.0f}ms (n={latency['n']})")
     if failures:
         print(f"Generation failures excluded from scores: {len(failures)}")
     failed = gates_failed(threshold_results)

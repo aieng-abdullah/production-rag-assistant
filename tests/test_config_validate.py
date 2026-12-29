@@ -5,21 +5,32 @@ import runpy
 import subprocess
 import sys
 from pathlib import Path
-from unittest.mock import patch
 
 import pytest
 
 
 def test_validate_missing_groq_key():
-    with patch.dict(os.environ, {"GROQ_API_KEY": ""}, clear=False):
-        from src.config import Config
-        original = Config.GROQ_API_KEY
+    from src.config import Config
+    originals = (
+        Config.GEMINI_API_KEY,
+        Config.GROQ_API_KEY,
+        Config.ANTHROPIC_API_KEY,
+        Config.OPENAI_API_KEY,
+    )
+    try:
+        Config.GEMINI_API_KEY = ""
         Config.GROQ_API_KEY = ""
-        try:
-            with pytest.raises(EnvironmentError, match="No LLM provider API key found"):
-                Config.validate()
-        finally:
-            Config.GROQ_API_KEY = original
+        Config.ANTHROPIC_API_KEY = ""
+        Config.OPENAI_API_KEY = ""
+        with pytest.raises(EnvironmentError, match="No LLM provider API key found"):
+            Config.validate()
+    finally:
+        (
+            Config.GEMINI_API_KEY,
+            Config.GROQ_API_KEY,
+            Config.ANTHROPIC_API_KEY,
+            Config.OPENAI_API_KEY,
+        ) = originals
 
 
 def test_validate_passes_with_key():

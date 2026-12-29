@@ -29,11 +29,13 @@ from src.generation.verifier import (
     judge_claims,
 )
 from src.generation.profiles import get_prompt_version
+from src.generation.latency import timed
 from src.generation.query_rewrite import rewrite_query
 from src.generation.providers import (
     Provider,
     ProviderOverrides,
     build_provider_chain,
+    content_text,
     create_langchain_client,
 )
 from src.config import Config
@@ -245,7 +247,7 @@ def _invoke_llm(
             logger.info(f"Trying provider: {provider.name} ({provider.model})")
             response = _call_provider_with_retry(provider, prompt, config)
             logger.info(f"Provider {provider.name} succeeded")
-            return response.content, _usage_from_lc_response(response)
+            return content_text(response), _usage_from_lc_response(response)
         except Exception as e:
             logger.warning(f"Provider {provider.name} failed after retries: {e}")
             last_error = e
@@ -266,7 +268,8 @@ def _call_provider_with_retry(
 ):
     """Call a single provider with retry + exponential backoff."""
     client = create_langchain_client(provider)
-    return client.invoke(prompt, config=config)
+    with timed():
+        return client.invoke(prompt, config=config)
 
 
 def _search_query(

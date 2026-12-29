@@ -238,25 +238,27 @@ The engine stays shared; only prompt profiles, chunk metadata schemas, and citat
 
 ### Results (citation gates — enforced, runs today)
 
-`python3 eval/verify_eval.py`, 8 adversarial cases over `data/verify_eval.json`:
+`make eval-fast` (`python3 eval/verify_eval.py`), 8 adversarial cases over `data/verify_eval.json`:
 
 | Gate | Score | Threshold | Status |
 |---|---|---|---|
 | Citation precision | **1.00** | 1.00 | PASS |
-| Citation recall | **1.00** | 0.75 | PASS |
+| Citation recall | **0.83** | 0.75 | PASS |
 | Abstention accuracy | **1.00** | 1.00 | PASS |
+
+LLM latency for this run: **p50 2.6s, p95 5.7s** (n=23 calls, `gemini-3.5-flash-lite`).
 
 **Citation precision 1.00** — every quoted phrase appears verbatim in the chunk it cites.
 
-**Citation recall 1.00** — every expected citation is present (was 0.83 before deterministic verification landed).
+**Citation recall 0.83** — every expected citation is present in 5 of 6 cite cases (scored against the Gemini generator; the Groq baseline scored 1.00 — generation varies by model, the gate has 25% headroom by design).
 
 **Abstention accuracy 1.00** — out-of-corpus questions abstain instead of guessing.
 
 Cases: 2 out-of-corpus, 2 conflicting-sources, 2 proviso, 1 missing-cross-reference, 1 grounded-cite. Deliberately adversarial rather than a broad sample — n=8 is small, and these target the failure modes that matter for legal text.
 
-Per-case outcome: 6 `verified`, 1 `partial` (`legal-conflicting-101`), 2 `abstained` (both out-of-corpus, correctly). The `partial` is a real gap, not noise — see [Known limitations](#known-limitations).
+The gates are deterministic (quote containment + expected-citation matching, no LLM judge) — only generation runs through the model.
 
-### Ragas metrics (last run: n=5, stale)
+### Ragas metrics (last run: n=5, stale — being re-measured)
 
 | Metric | Score | Threshold | Status |
 |---|---|---|---|
@@ -271,7 +273,7 @@ Per-case outcome: 6 `verified`, 1 `partial` (`legal-conflicting-101`), 2 `abstai
 
 **Context precision 0.375 (FAIL)** — overlapping academic chunks pull partially relevant context. Planned fix: section-aware parent-chunk retrieval. See [Known limitations](#known-limitations).
 
-Those numbers were measured on 5 samples from a golden set that now holds 29, so treat them as historical rather than current. The harness in `eval/` is maintained and runs against the full set — it needs funded Groq and Voyage keys, because Ragas' `context_precision` makes an LLM call per retrieved context and exceeds the free-tier daily token budget.
+Those numbers were measured on 5 samples from a golden set that has since grown — treat them as historical rather than current. The judge now runs on **Gemini (Google AI Studio)** instead of Groq: `context_precision` makes one LLM call per retrieved context, which blows Groq's free-tier daily token budget, while Gemini's quota absorbs a full run. Re-measurement against the expanded golden set is in progress; refreshed numbers land here when it completes.
 
 ---
 
@@ -491,11 +493,31 @@ See `render.yaml` and the PR notes for exact build settings.
 
 ### Running evaluation
 
+Two golden datasets, three gates:
+
+| Dataset | Size | Runner | Gate |
+|---|---|---|---|
+| `data/verify_eval.json` | 8 adversarial cases | `eval/verify_eval.py` | citation precision / recall / abstention (deterministic, no judge) |
+| `data/eval_dataset.json` | golden set (Ragas + retrieval) | `eval/eval_runner.py`, `eval/retrieval_precision.py` | metric thresholds vs `THRESHOLDS` |
+
 ```bash
-python3 eval/eval_runner.py
+make eval-fast   # citation gates only (~1 min)
+make eval        # citation gates + retrieval precision (~15 min, Voyage-paced)
+make ragas       # full Ragas metrics (see budget note below)
 ```
 
-Writes `results.json` (metric scores, thresholds, per-sample outputs).
+Each writes its results JSON (`verify_results.json`, `retrieval_results.json`, `results.json`) — refresh and commit them together with any change that moves the numbers (AGENTS.md baseline policy).
+
+**Free-tier budget protocol.** Ragas costs ~8.6 LLM calls per sample (faithfulness, answer relevancy, recall, and one call per candidate context for precision). Google AI Studio's free tier caps at 500 requests/day, so a golden set larger than ~58 samples must split across days:
+
+```bash
+python3 eval/eval_runner.py --offset 0 --limit 58    # day 1
+python3 eval/eval_runner.py --offset 58 --limit 58   # day 2 (fresh quota)
+```
+
+Retrieval precision needs no LLM — it is paced by Voyage's 3 RPM trial limit instead (~13 min for the full set).
+
+**Latency reporting.** Both runners capture per-LLM-call latency and print `p50`/`p95` into their results JSON (`latency` key). Score-only, no threshold — Gemini free-tier latency varies too much to gate on.
 
 ---
 
