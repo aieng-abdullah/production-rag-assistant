@@ -339,3 +339,51 @@ class TestRagasRunConfig:
 
         config = runner._build_run_config({})
         assert config.max_workers == 1
+
+
+class TestJudgeClientBinding:
+    """Ragas writes `.temperature` on the judge client before every call, but
+    `with_config()` (needed for the latency callback) returns a pydantic
+    RunnableBinding with extra="ignore" — the write raises ValueError and every
+    metric job dies before reaching the API (2026-12-29 part-A run)."""
+
+    def test_binding_rejects_the_write_ragas_performs(self):
+        from langchain_core.language_models.fake_chat_models import FakeListChatModel
+
+        binding = FakeListChatModel(responses=["x"]).with_config(callbacks=[])
+        with pytest.raises(ValueError, match="no field"):
+            binding.temperature = 0.01
+
+    async def test_bypassed_wrapper_generates_through_the_binding(self):
+        from langchain_core.language_models.fake_chat_models import FakeListChatModel
+        from langchain_core.prompt_values import StringPromptValue
+        from ragas.llms import LangchainLLMWrapper
+
+        binding = FakeListChatModel(responses=["verdict"]).with_config(callbacks=[])
+        wrapper = LangchainLLMWrapper(
+            binding, bypass_temperature=True, bypass_n=True
+        )
+
+        result = await wrapper.agenerate_text(StringPromptValue(text="q"))
+
+        assert result.generations[0][0].text == "verdict"
+
+    def test_get_llm_wires_bypass_flags_and_pins_temperature(self, monkeypatch):
+        import eval.eval_runner as runner
+        from langchain_core.language_models.fake_chat_models import FakeListChatModel
+
+        class FakeJudge(FakeListChatModel):
+            temperature: float | None = 0.7
+
+        fake = FakeJudge(responses=["x"])
+        monkeypatch.setattr(runner, "_judge_provider", lambda: None)
+        monkeypatch.setattr(runner, "create_langchain_client", lambda p: fake)
+        monkeypatch.setattr(runner, "_llm", None)
+
+        wrapper = runner._get_llm()
+
+        assert wrapper.bypass_temperature is True
+        assert wrapper.bypass_n is True
+        assert wrapper.langchain_llm.bound is fake
+        # temperature Ragas would have set (0.01) is pinned on the raw client
+        assert fake.temperature == 0.01

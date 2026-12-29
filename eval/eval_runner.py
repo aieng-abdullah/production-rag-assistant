@@ -118,10 +118,18 @@ def _judge_provider() -> Provider:
 def _get_llm():
     global _llm
     if _llm is None:
-        client = create_langchain_client(_judge_provider()).with_config(
-            callbacks=[LatencyCallbackHandler()]
+        client = create_langchain_client(_judge_provider())
+        # Ragas sets .temperature/.n on the client before every call, but
+        # with_config() below returns a pydantic RunnableBinding
+        # (extra="ignore") that rejects attribute writes with ValueError.
+        # So: pin the temperature Ragas would have set (0.01) on the raw
+        # client, then bypass its juggling via the wrapper's flags.
+        if hasattr(client, "temperature"):
+            client.temperature = 0.01
+        client = client.with_config(callbacks=[LatencyCallbackHandler()])
+        _llm = _import_ragas()["LangchainLLMWrapper"](
+            client, bypass_temperature=True, bypass_n=True
         )
-        _llm = _import_ragas()["LangchainLLMWrapper"](client)
     return _llm
 
 
