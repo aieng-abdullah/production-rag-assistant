@@ -27,8 +27,8 @@
       "class": "proviso",
       "expect": "cite",
       "status": "verified",
-      "precision_valid": 4,
-      "precision_total": 4,
+      "precision_valid": 5,
+      "precision_total": 5,
       "recall_hit": true,
       "abstention_correct": true
     },
@@ -36,7 +36,7 @@
       "id": "legal-proviso-discovery",
       "class": "proviso",
       "expect": "cite",
-      "status": "partial",
+      "status": "verified",
       "precision_valid": 2,
       "precision_total": 2,
       "recall_hit": true,
@@ -47,8 +47,8 @@
       "class": "missing-cross-ref",
       "expect": "cite",
       "status": "verified",
-      "precision_valid": 2,
-      "precision_total": 2,
+      "precision_valid": 3,
+      "precision_total": 3,
       "recall_hit": true,
       "abstention_correct": true
     },
@@ -57,8 +57,8 @@
       "class": "conflicting-sources",
       "expect": "cite",
       "status": "verified",
-      "precision_valid": 5,
-      "precision_total": 5,
+      "precision_valid": 2,
+      "precision_total": 2,
       "recall_hit": false,
       "abstention_correct": true
     },
@@ -104,8 +104,8 @@
     }
   ],
   "latency": {
-    "p50_ms": 1635.8418810004878,
-    "p95_ms": 8517.176194000058,
-    "n": 18
+    "p50_ms": 4051.611559999401,
+    "p95_ms": 10057.548263000172,
+    "n": 30
   }
 }
