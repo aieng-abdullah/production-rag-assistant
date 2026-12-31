@@ -1,6 +1,6 @@
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
-.PHONY: help lint test eval eval-fast verify-gates ragas api frontend build clean
+.PHONY: help lint test eval eval-fast ragas api frontend build clean
 
 help: ## Show available targets
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) \
@@ -13,26 +13,17 @@ test: ## Fast tests with the local coverage gate
 	pytest tests/ -v -m "not slow" --cov=src --cov-report=term-missing --cov-fail-under=70
 
 # ---------------------------------------------------------------------------
-# Quality gates. Local-only by decision (issue #110): both need paid API keys,
-# and Voyage's 3 RPM trial cap means the retrieval gate takes ~13 minutes of
-# pacing. Do not wire these into CI — CI runs `lint` and `test` only.
+# Quality gates. Local-only by decision (issue #110): both need API keys.
+# Do not wire these into CI — CI runs `lint` and `test` only.
 # ---------------------------------------------------------------------------
 
-eval: verify-gates ## Every gate that runs on this account (alias for verify-gates)
-	@echo "All local gates passed."
+eval: ## Full Ragas metrics (Gemini judge; split large sets with --offset/--limit)
+	python3 eval/eval_runner.py
 
-verify-gates: ## Run both enforced gates: citation gates + retrieval precision
-	@echo "== citation gates (eval/verify_eval.py) =="
-	@python3 eval/verify_eval.py && \
-	 echo "" && \
-	 echo "== retrieval precision (eval/retrieval_precision.py) ==" && \
-	 python3 eval/retrieval_precision.py
-
-eval-fast: ## Citation gates only — skips the ~13 min retrieval run
+eval-fast: ## Citation gates only — skips the Ragas run
 	@python3 eval/verify_eval.py
 
-ragas: ## Ragas metrics. Requires funded Groq + Voyage keys; cannot complete on free tiers.
-	python3 eval/eval_runner.py
+ragas: eval ## Alias for eval
 
 api: ## Run the FastAPI server on :8001
 	uvicorn src.api.app:app --host 0.0.0.0 --port 8001

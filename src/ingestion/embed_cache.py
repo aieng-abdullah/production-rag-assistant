@@ -13,9 +13,9 @@ content. Document embeddings are not cached here: they belong to a
 specific tenant's corpus and are invalidated by ingest and delete.
 
 This exists for the evaluation loop, not for live traffic. Live queries
-are unique, so the hit rate there is near zero; `eval/retrieval_precision.py`
-asks the same 37 fixed questions and spends ~13 minutes in Voyage pacing,
-which drops to near zero on a re-run.
+are unique, so the hit rate there is near zero; `eval/eval_runner.py`
+re-asks the same fixed questions across runs, which would otherwise spend
+minutes in Voyage pacing on every re-run.
 """
 
 import hashlib

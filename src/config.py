@@ -150,7 +150,7 @@ class Config:
 
     # --- Answer-time context assembly ---
     # 0 = disabled. Section widening and neighbour widening are off until
-    # the retrieval gate proves they help (#111 / #127); enabling them
+    # an eval proves they help (#111 / #127); enabling them
     # changes what the prompt, the quote verifier and the entailment judge
     # all see, so they move together through context_assembly.py.
     CONTEXT_SECTION_WIDTH = _env_int("CONTEXT_SECTION_WIDTH", 0, min_value=0)
