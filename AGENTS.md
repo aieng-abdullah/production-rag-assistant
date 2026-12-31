@@ -19,7 +19,7 @@ pytest tests/ -v -m "not slow" --cov=src --cov-report=term-missing --cov-fail-un
 # Run all tests (including slow embedder tests, no coverage gate)
 pytest tests/ -v
 
-# Run evaluation (requires GROQ_API_KEY + Voyage API + pre-ingested docs)
+# Run evaluation (Ragas; requires API keys + pre-ingested docs)
 python3 eval/eval_runner.py
 
 # Frontend build
@@ -28,42 +28,36 @@ cd frontend && npm run build
 
 ### Quality gates (local-only, by decision)
 
-`make eval` runs both gates that run on this account:
+`make eval` runs the Ragas eval — the only eval in this repo:
 
 ```bash
-make eval           # both: verify_eval.py + retrieval_precision.py
-make eval-fast      # citation gates only — skips the ~13 min retrieval run
+make eval           # full Ragas metrics (eval/eval_runner.py) → results.json
+make eval-fast      # citation gates only — cheap, ~1 min
 ```
 
-These are **local-only on purpose** (issue #110). Both need paid API keys, and Voyage's 3 RPM trial cap means the retrieval gate spends ~13 minutes in pacing. CI runs `lint` and `test` only.
+Both are **local-only on purpose** (issue #110): they need API keys. CI runs `lint` and `test` only.
 
 Individually:
 
 ```bash
-python3 eval/verify_eval.py          # citation gates  → verify_results.json
-python3 eval/retrieval_precision.py  # retrieval gate → retrieval_results.json
+python3 eval/verify_eval.py   # citation gates → verify_results.json
+python3 eval/eval_runner.py   # Ragas        → results.json
 ```
 
-Both must exit 0. The committed `verify_results.json` and `retrieval_results.json` are the baselines — refresh and commit them with the change.
+Both must exit 0. The committed `verify_results.json` and `results.json` are the baselines — refresh and commit them with the change.
 
-Gates: `citation_precision` 1.0 · `citation_recall` 0.75 · `abstention_accuracy` 1.0 · `doc_hit@k` · `ground_truth_coverage@5`.
+Gates: `citation_precision` 1.0 · `citation_recall` 0.75 · `abstention_accuracy` 1.0 · Ragas thresholds in `eval/eval_runner.py`.
 
-#### Ragas: kept, not retired
+#### Ragas budget (Gemini free tier)
 
-`python3 eval/eval_runner.py` is maintained and works — it is simply not runnable on free-tier accounts. Two hard limits, established by measurement:
+Ragas costs ~8.6 LLM calls per sample. Google AI Studio caps at **500 requests/day**, so a golden set above ~58 samples splits across days:
 
-- **Groq TPD is 200,000 tokens/day.** A full run (~92 metric evaluations, several LLM calls each) exceeds it and dies with `429 Rate limit reached ... on tokens per day`.
-- **Voyage is 3 RPM / 10K TPM** without a payment method. Ragas' `context_precision` issues an LLM call *per candidate context*, so most samples exceed the deadline. Ragas logs `TimeoutError`, returns `NaN`, and every `context_precision` sample scores nothing.
+```bash
+python3 eval/eval_runner.py --offset 0 --limit 58    # day 1
+python3 eval/eval_runner.py --offset 58 --limit 58   # day 2 (fresh quota)
+```
 
-So `results.json` is currently a **stale baseline** — 5 samples from a 29-item dataset, last written before the dataset was expanded. Do not treat its numbers as current, and do not gate on it until it has been re-run.
-
-`eval_runner.py` degrades rather than crashing: unmeasurable metrics are logged, omitted, then counted as `FAIL` against their gate so the run still exits non-zero. The deadline is configurable via `RAGAS_TIMEOUT_S` (default 900, against Ragas' 180 default).
-
-**To make it runnable:** add a payment method to both providers. Voyage goes to 2000 RPM / 16M TPM (set `VOYAGE_EMBED_PACE_S=0` afterwards — it becomes a needless 21s tax per query), and Groq's daily budget rises. Anyone with funded keys can reproduce the full metric set; the runner needs no changes.
-
-Until then, `verify_eval.py` and `retrieval_precision.py` are the only trustworthy measurements available on this account. `make ragas` runs it for anyone with funded keys.
-
-`eval_runner.py` degrades rather than crashing: unmeasurable metrics are logged, omitted, then counted as `FAIL` against their gate so the run still exits non-zero. The deadline is configurable via `RAGAS_TIMEOUT_S` (default 900, against Ragas' 180 default).
+`eval_runner.py` degrades rather than crashing: unmeasurable metrics are logged, omitted, then counted as `FAIL` against their gate so the run still exits non-zero. The deadline is configurable via `RAGAS_TIMEOUT_S` (default 900, against Ragas' 180 default). Judge is Gemini when `GEMINI_API_KEY` is set, Groq otherwise.
 
 ## System Architecture
 
@@ -86,7 +80,7 @@ frontend/                     # React 19 + TS + Vite 6 SPA
     api/client.ts             # Typed fetch (Bearer, 401→login, 429 detail, 60s timeout)
     auth/AuthContext.tsx      # JWT storage, Google/guest/demo login, fragment token
   public/                     # favicon, static assets
-eval/                         # verify_eval (citation gates) + retrieval_precision (top-k) + eval_runner (Ragas)
+eval/                         # verify_eval (citation gates) + eval_runner (Ragas)
 tests/                        # Pytest suite (backend)
 ```
 

@@ -493,20 +493,19 @@ See `render.yaml` and the PR notes for exact build settings.
 
 ### Running evaluation
 
-Two golden datasets, three gates:
+Two golden datasets, two gates:
 
 | Dataset | Size | Runner | Gate |
 |---|---|---|---|
 | `data/verify_eval.json` | 8 adversarial cases | `eval/verify_eval.py` | citation precision / recall / abstention (deterministic, no judge) |
-| `data/eval_dataset.json` | golden set (Ragas + retrieval) | `eval/eval_runner.py`, `eval/retrieval_precision.py` | metric thresholds vs `THRESHOLDS` |
+| `data/eval_dataset.json` | 100-sample golden set | `eval/eval_runner.py` | Ragas metric thresholds |
 
 ```bash
 make eval-fast   # citation gates only (~1 min)
-make eval        # citation gates + retrieval precision (~15 min, Voyage-paced)
-make ragas       # full Ragas metrics (see budget note below)
+make eval        # full Ragas metrics (see budget note below)
 ```
 
-Each writes its results JSON (`verify_results.json`, `retrieval_results.json`, `results.json`) — refresh and commit them together with any change that moves the numbers (AGENTS.md baseline policy).
+Each writes its results JSON (`verify_results.json`, `results.json`) — refresh and commit them together with any change that moves the numbers (AGENTS.md baseline policy).
 
 **Free-tier budget protocol.** Ragas costs ~8.6 LLM calls per sample (faithfulness, answer relevancy, recall, and one call per candidate context for precision). Google AI Studio's free tier caps at 500 requests/day, so a golden set larger than ~58 samples must split across days:
 
@@ -514,8 +513,6 @@ Each writes its results JSON (`verify_results.json`, `retrieval_results.json`, `
 python3 eval/eval_runner.py --offset 0 --limit 58    # day 1
 python3 eval/eval_runner.py --offset 58 --limit 58   # day 2 (fresh quota)
 ```
-
-Retrieval precision needs no LLM — it is paced by Voyage's 3 RPM trial limit instead (~13 min for the full set).
 
 **Latency reporting.** Both runners capture per-LLM-call latency and print `p50`/`p95` into their results JSON (`latency` key). Score-only, no threshold — Gemini free-tier latency varies too much to gate on.
 

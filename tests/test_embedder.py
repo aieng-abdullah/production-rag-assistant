@@ -71,8 +71,8 @@ def test_embed_query_is_paced():
 def test_identical_query_embeddings_are_cached():
     """A query embedding is a pure function of (model, type, text).
 
-    Same question twice costs one Voyage call, which is what takes the
-    ~13 min of pacing out of a re-run of `eval/retrieval_precision.py`.
+    Same question twice costs one Voyage call, which is what keeps Voyage
+    pacing off a re-run of `eval/eval_runner.py`.
     """
     embedder.Config.VOYAGE_EMBED_PACE_S = 0
     embedder._reset_pacing()

@@ -90,11 +90,10 @@ Tests that hit Voyage are marked `@pytest.mark.slow` and are excluded from the s
 | `test` | CI, on every PR and on `main` | fast tests only, no coverage gate in CI |
 | coverage ≥ 70% | **local only** | CI passes `--cov-fail-under=0`; keep it green locally |
 | citation gates (`verify_eval.py`) | **local only** | free tier, no API cost |
-| retrieval gate (`retrieval_precision.py`) | **local only** | free tier, but slow — roughly 13 minutes |
-| Ragas metrics (`eval_runner.py`) | **local only** | needs funded Groq + Voyage keys; cannot finish on free tiers |
+| Ragas metrics (`eval_runner.py`) | **local only** | needs API keys; split large sets across days with `--offset/--limit` (500 Gemini calls/day) |
 
-`make eval` runs the two local-only eval gates. See [`AGENTS.md`](AGENTS.md) for why they
-are not in CI.
+`make eval` runs the Ragas eval; `make eval-fast` runs only the citation gates.
+See [`AGENTS.md`](AGENTS.md) for why they are not in CI.
 
 ## Pull request expectations
 
