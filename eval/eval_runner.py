@@ -497,6 +497,90 @@ def save_results(
     logger.info(f"Results saved to {output_path}")
 
 
+def _scored_count(row: Dict[str, Any]) -> int:
+    return sum(value is not None for value in (row.get("scores") or {}).values())
+
+
+def merge_results(paths: Sequence[str]) -> Dict[str, Any]:
+    """Combine partial run files (free-tier day splits) into one report.
+
+    Rows are deduplicated by question, keeping whichever copy carries more
+    non-null metric scores, so a re-run of one slice upgrades the row
+    instead of duplicating it. Means are count-weighted via
+    `mean_metric_scores` — the same function a single run uses, so merged
+    numbers are arithmetically identical to one full run.
+
+    Latency percentiles are deliberately dropped: p50/p95 from separate
+    runs cannot be merged honestly, and a weighted average of
+    percentiles would be a lie. `save_results` omits the key.
+    """
+    merged: Dict[str, Dict[str, Any]] = {}
+    order: List[str] = []
+    workspace = "academic"
+    for path in paths:
+        with open(path, encoding="utf-8") as handle:
+            report = json.load(handle)
+        workspace = report.get("workspace", workspace)
+        for row in report.get("per_sample", []):
+            key = row["question"]
+            if key not in merged:
+                merged[key] = row
+                order.append(key)
+            elif _scored_count(row) > _scored_count(merged[key]):
+                merged[key] = row
+    rows = [merged[key] for key in order]
+    if not rows:
+        raise ValueError(f"no per_sample rows found in: {', '.join(paths)}")
+    # Rows with no scores (generation failures, not-yet-run slices) become
+    # all-NaN and drop out of every per-metric mean via dropna.
+    frame = pd.DataFrame([(row.get("scores") or {}) for row in rows])
+    scores = mean_metric_scores([frame], METRIC_NAMES)
+    scored = sum(1 for row in rows if _scored_count(row))
+    logger.info(
+        f"merged {len(paths)} file(s): {len(rows)} samples, {scored} with scores"
+    )
+    if scored < len(rows):
+        logger.warning(
+            f"{len(rows) - scored} sample(s) still unscored — "
+            "run the missing --offset/--limit slices and merge again"
+        )
+    return {
+        "workspace": workspace,
+        "metric_scores": scores,
+        "threshold_results": check_thresholds(scores),
+        "generation_failure_count": sum(
+            1 for row in rows if row.get("generation_error")
+        ),
+        "per_sample": rows,
+    }
+
+
+def run_merge(paths: Sequence[str], output_path: str = RESULTS_PATH) -> int:
+    """Offline merge: no API keys, no config validation, no live calls."""
+    report = merge_results(paths)
+    save_results(
+        report["metric_scores"],
+        report["threshold_results"],
+        report["per_sample"],
+        report["workspace"],
+        output_path,
+        generation_failure_count=report["generation_failure_count"],
+        latency=None,
+    )
+    print("\n==============================")
+    print("Merged RAG Evaluation Results")
+    print("==============================")
+    for metric, result in report["threshold_results"].items():
+        score = "n/a" if result["score"] is None else f"{result['score']:.4f}"
+        print(f"{metric}: {score} (threshold={result['threshold']}) => {result['status']}")
+    failed = gates_failed(report["threshold_results"])
+    if failed:
+        print(f"FAILED gates: {', '.join(failed)}")
+        return 1
+    print("ALL GATES PASS")
+    return 0
+
+
 def parse_args(argv: Sequence[str] | None = None):
     parser = ArgumentParser(description="Run the RAGAS quality eval (local-only gate).")
     parser.add_argument(
@@ -517,11 +601,22 @@ def parse_args(argv: Sequence[str] | None = None):
         default=None,
         help="Evaluate at most N items from offset (default: all remaining).",
     )
+    parser.add_argument(
+        "--merge",
+        nargs="+",
+        metavar="PATH",
+        default=None,
+        help="Merge partial results JSONs count-weighted into results.json (offline). "
+        "List results.json first to keep rows already scored there.",
+    )
     return parser.parse_args(argv)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(argv)
+    if args.merge:
+        # Offline path: merging needs no API keys or provider config.
+        return run_merge(args.merge)
     if args.offset < 0 or (args.limit is not None and args.limit <= 0):
         raise SystemExit("--offset must be >= 0 and --limit must be > 0")
     Config.validate()
