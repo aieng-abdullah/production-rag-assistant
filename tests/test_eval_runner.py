@@ -17,10 +17,12 @@ from eval.eval_runner import (
     gates_failed,
     load_eval_dataset,
     mean_metric_scores,
+    merge_results,
     parse_args,
     per_sample_report,
     resolve_metric_column,
     resolve_workspace,
+    run_merge,
 )
 
 
@@ -387,3 +389,115 @@ class TestJudgeClientBinding:
         assert wrapper.langchain_llm.bound is fake
         # temperature Ragas would have set (0.01) is pinned on the raw client
         assert fake.temperature == 0.01
+
+
+def _row(question, scores, cls="cite", generation_error=None):
+    return {
+        "question": question,
+        "answer": "answer",
+        "contexts_count": 3,
+        "ground_truth": "gt",
+        "workspace": "academic",
+        "class": cls,
+        "generation_error": generation_error,
+        "scores": scores,
+    }
+
+
+def _write_report(path, rows, workspace="academic"):
+    path.write_text(
+        json.dumps(
+            {
+                "workspace": workspace,
+                "metric_scores": {},
+                "threshold_results": {},
+                "generation_failure_count": sum(
+                    1 for row in rows if row.get("generation_error")
+                ),
+                "per_sample": rows,
+            }
+        ),
+        encoding="utf-8",
+    )
+    return str(path)
+
+
+class TestMergeResults:
+    def test_partial_runs_combine_count_weighted(self, tmp_path):
+        a = _write_report(tmp_path / "a.json", [_row("q1", {"faithfulness": 1.0})])
+        b = _write_report(tmp_path / "b.json", [_row("q2", {"faithfulness": 0.0})])
+
+        report = merge_results([a, b])
+
+        assert report["metric_scores"]["faithfulness"] == pytest.approx(0.5)
+        assert [row["question"] for row in report["per_sample"]] == ["q1", "q2"]
+
+    def test_duplicate_question_keeps_the_scored_copy(self, tmp_path):
+        # results.json carries every row; unscored copies must not win.
+        a = _write_report(tmp_path / "a.json", [_row("q1", {})])
+        b = _write_report(tmp_path / "b.json", [_row("q1", {"faithfulness": 1.0})])
+
+        report = merge_results([a, b])
+
+        assert report["per_sample"][0]["scores"] == {"faithfulness": 1.0}
+        assert report["metric_scores"]["faithfulness"] == pytest.approx(1.0)
+
+    def test_generation_failures_counted_once_across_files(self, tmp_path):
+        bad = _row("q1", {}, generation_error="unrepairable")
+        a = _write_report(tmp_path / "a.json", [bad])
+        b = _write_report(tmp_path / "b.json", [bad])
+
+        report = merge_results([a, b])
+
+        assert report["generation_failure_count"] == 1
+        assert len(report["per_sample"]) == 1
+
+    def test_unscored_rows_never_drag_the_mean(self, tmp_path):
+        a = _write_report(
+            tmp_path / "a.json",
+            [_row("q1", {"faithfulness": 1.0}), _row("q2", {})],
+        )
+
+        report = merge_results([a])
+
+        assert report["metric_scores"]["faithfulness"] == pytest.approx(1.0)
+
+    def test_missing_metric_everywhere_is_fail_not_crash(self, tmp_path):
+        a = _write_report(tmp_path / "a.json", [_row("q1", {"faithfulness": 1.0})])
+
+        report = merge_results([a])
+
+        precision = report["threshold_results"]["context_precision"]
+        assert precision["score"] is None
+        assert precision["status"] == "FAIL"
+
+    def test_no_rows_raises(self, tmp_path):
+        empty = _write_report(tmp_path / "empty.json", [])
+        with pytest.raises(ValueError, match="no per_sample rows"):
+            merge_results([empty])
+
+    def test_run_merge_writes_output_and_pass_exit(self, tmp_path):
+        rows = [
+            _row(
+                "q1",
+                {name: 1.0 for name in THRESHOLDS},
+            )
+        ]
+        src = _write_report(tmp_path / "in.json", rows)
+        out = tmp_path / "out.json"
+
+        code = run_merge([src], output_path=str(out))
+
+        assert code == 0
+        saved = json.loads(out.read_text(encoding="utf-8"))
+        assert saved["metric_scores"]["faithfulness"] == pytest.approx(1.0)
+        # percentiles from separate runs cannot merge honestly — omitted
+        assert "latency" not in saved
+
+    def test_run_merge_fails_gate_on_low_score(self, tmp_path):
+        rows = [_row("q1", {"faithfulness": 0.1})]
+        src = _write_report(tmp_path / "in.json", rows)
+
+        code = run_merge([src], output_path=str(tmp_path / "out.json"))
+
+        assert code == 1
